@@ -174,8 +174,13 @@ export function SiteFooter() {
               Privacy Policy
             </Link>
             <span className="text-white/60">
-              Powered by{" "}
-              <span className="text-emerald-300/90 font-medium">Tlida Creative Studio</span>
+              Developed by{" "}
+              <a
+                href="#"
+                className="text-emerald-300/90 font-medium hover:text-white transition-colors"
+              >
+                Tilda Creative Studio
+              </a>
             </span>
           </div>
         </div>
