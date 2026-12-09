@@ -8,23 +8,54 @@ import {
   Mail,
   HeartHandshake,
   PlusCircle,
-  ArrowRight,
-  ShieldCheck,
-  CheckCircle2,
-  Clock,
-  Sparkles,
+  Loader2,
 } from "lucide-react";
-import { initialPrograms } from "@/config/initial-programs";
-import { initialStories } from "@/config/initial-stories";
-import { formatCurrency, formatDate } from "@/lib/utils";
+import {
+  subscribeToStories,
+  subscribeToPrograms,
+  subscribeToInquiries,
+  subscribeToDonations,
+} from "@/lib/admin-data";
+import { fetchAdminStatus, type AdminStatus } from "@/lib/admin-status";
+import { formatDate } from "@/lib/utils";
+import type { Story } from "@/types";
 
 export default function AdminDashboardPage() {
-  const [stats, setStats] = useState({
-    publishedStories: initialStories.filter((s) => s.published).length,
-    activePrograms: initialPrograms.filter((p) => p.active).length,
-    inquiriesCount: 2, // simulated initial records
-    donationsCount: 1, // simulated verified donation
-  });
+  const [stories, setStories] = useState<Story[]>([]);
+  const [activePrograms, setActivePrograms] = useState(0);
+  const [inquiriesCount, setInquiriesCount] = useState(0);
+  const [donationsCount, setDonationsCount] = useState(0);
+  const [status, setStatus] = useState<AdminStatus | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const unsubscribers = [
+      subscribeToStories((items) => {
+        setStories(items);
+        setLoading(false);
+      }),
+      subscribeToPrograms((items) => {
+        setActivePrograms(items.filter((program) => program.active).length);
+      }),
+      subscribeToInquiries((items) => setInquiriesCount(items.length)),
+      subscribeToDonations((items) => setDonationsCount(items.length)),
+    ];
+
+    fetchAdminStatus()
+      .then(setStatus)
+      .catch(() => setStatus(null));
+
+    return () => unsubscribers.forEach((unsubscribe) => unsubscribe());
+  }, []);
+
+  const publishedStories = stories.filter((story) => story.published);
+  const latestStories = [...stories]
+    .sort(
+      (a, b) =>
+        new Date(b.createdAt || 0).getTime() -
+        new Date(a.createdAt || 0).getTime()
+    )
+    .slice(0, 3);
 
   return (
     <div className="space-y-8">
@@ -53,7 +84,7 @@ export default function AdminDashboardPage() {
               Published Stories
             </p>
             <p className="text-3xl font-bold font-serif text-brand-forest mt-1">
-              {stats.publishedStories}
+              {loading ? <Loader2 className="w-6 h-6 animate-spin" /> : publishedStories.length}
             </p>
             <Link
               href="/admin/stories"
@@ -73,7 +104,7 @@ export default function AdminDashboardPage() {
               Active Programs
             </p>
             <p className="text-3xl font-bold font-serif text-brand-forest mt-1">
-              {stats.activePrograms}
+              {loading ? <Loader2 className="w-6 h-6 animate-spin" /> : activePrograms}
             </p>
             <Link
               href="/admin/programs"
@@ -93,7 +124,7 @@ export default function AdminDashboardPage() {
               Inquiries Inbox
             </p>
             <p className="text-3xl font-bold font-serif text-brand-forest mt-1">
-              {stats.inquiriesCount}
+              {loading ? <Loader2 className="w-6 h-6 animate-spin" /> : inquiriesCount}
             </p>
             <Link
               href="/admin/inquiries"
@@ -113,7 +144,7 @@ export default function AdminDashboardPage() {
               Verified Donations
             </p>
             <p className="text-3xl font-bold font-serif text-brand-forest mt-1">
-              {stats.donationsCount}
+              {loading ? <Loader2 className="w-6 h-6 animate-spin" /> : donationsCount}
             </p>
             <Link
               href="/admin/donations"
@@ -130,7 +161,7 @@ export default function AdminDashboardPage() {
 
       {/* Quick Action Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Recent Activity Stories */}
+        {/* Latest Activity Stories */}
         <div className="bg-white rounded-2xl border border-brand-border p-6 shadow-soft space-y-4">
           <div className="flex items-center justify-between border-b border-brand-border pb-3">
             <h3 className="font-serif text-lg font-bold text-brand-forest">
@@ -145,23 +176,36 @@ export default function AdminDashboardPage() {
             </Link>
           </div>
 
-          <div className="divide-y divide-brand-border/60">
-            {initialStories.slice(0, 3).map((story) => (
-              <div key={story.id} className="py-3 flex items-center justify-between gap-4">
-                <div>
-                  <h4 className="text-sm font-semibold text-brand-forest hover:text-brand-growth transition-colors line-clamp-1">
-                    <Link href={`/admin/stories`}>{story.title}</Link>
-                  </h4>
-                  <p className="text-xs text-brand-charcoal-muted mt-0.5">
-                    {story.category} &bull; {formatDate(story.publishedAt)}
-                  </p>
+          {latestStories.length === 0 ? (
+            <p className="py-6 text-center text-sm text-brand-charcoal-muted">
+              {loading ? "Loading stories..." : "No stories yet. Write the first one."}
+            </p>
+          ) : (
+            <div className="divide-y divide-brand-border/60">
+              {latestStories.map((story) => (
+                <div key={story.id} className="py-3 flex items-center justify-between gap-4">
+                  <div>
+                    <h4 className="text-sm font-semibold text-brand-forest hover:text-brand-growth transition-colors line-clamp-1">
+                      <Link href={`/admin/stories`}>{story.title}</Link>
+                    </h4>
+                    <p className="text-xs text-brand-charcoal-muted mt-0.5">
+                      {story.category} &bull;{" "}
+                      {formatDate(story.publishedAt || story.createdAt)}
+                    </p>
+                  </div>
+                  <span
+                    className={`shrink-0 text-xs font-medium px-2 py-0.5 rounded-full ${
+                      story.published
+                        ? "bg-emerald-100 text-emerald-800"
+                        : "bg-amber-100 text-amber-800"
+                    }`}
+                  >
+                    {story.published ? "Published" : "Draft"}
+                  </span>
                 </div>
-                <span className="shrink-0 text-xs font-medium px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                  Published
-                </span>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
 
           <div className="pt-2 text-right">
             <Link
@@ -187,34 +231,59 @@ export default function AdminDashboardPage() {
                 PayPal Integration Mode
               </span>
               <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-semibold uppercase text-[10px]">
-                Sandbox (Test Mode)
+                {status?.paypalMode === "live" ? "Live" : "Sandbox (Test Mode)"}
               </span>
             </div>
 
             <div className="p-3 rounded-lg bg-brand-ivory flex items-center justify-between">
               <span className="font-semibold text-brand-forest">
-                Firebase Firestore
+                Neon Postgres
               </span>
-              <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-semibold text-[10px]">
-                Connected &amp; Ready
+              <span
+                className={`px-2.5 py-1 rounded-full font-semibold text-[10px] ${
+                  status?.databaseConfigured
+                    ? "bg-emerald-100 text-emerald-800"
+                    : "bg-red-100 text-red-800"
+                }`}
+              >
+                {status?.databaseConfigured ? "Connected & Ready" : "Missing"}
+              </span>
+            </div>
+
+            <div className="p-3 rounded-lg bg-brand-ivory flex items-center justify-between">
+              <span className="font-semibold text-brand-forest">Neon Auth</span>
+              <span
+                className={`px-2.5 py-1 rounded-full font-semibold text-[10px] ${
+                  status?.neonAuthConfigured
+                    ? "bg-emerald-100 text-emerald-800"
+                    : "bg-red-100 text-red-800"
+                }`}
+              >
+                {status?.neonAuthConfigured ? "Ready" : "Missing"}
               </span>
             </div>
 
             <div className="p-3 rounded-lg bg-brand-ivory flex items-center justify-between">
               <span className="font-semibold text-brand-forest">
-                Payment Security &amp; Idempotency
+                Object Storage
               </span>
-              <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-semibold text-[10px]">
-                Active (Server-Side Capture)
+              <span
+                className={`px-2.5 py-1 rounded-full font-semibold text-[10px] ${
+                  status?.storageConfigured
+                    ? "bg-emerald-100 text-emerald-800"
+                    : "bg-red-100 text-red-800"
+                }`}
+              >
+                {status?.storageConfigured ? "Ready" : "Missing"}
               </span>
             </div>
 
             <div className="p-3 rounded-lg bg-brand-ivory flex items-center justify-between">
               <span className="font-semibold text-brand-forest">
-                Public Administrator Registration
+                Administrator Registration
               </span>
               <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-semibold text-[10px]">
-                Disabled (Console Only)
+                Restricted (Email Allowlist)
               </span>
             </div>
           </div>

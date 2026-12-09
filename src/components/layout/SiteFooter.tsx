@@ -173,7 +173,10 @@ export function SiteFooter() {
               <ShieldCheck className="w-3.5 h-3.5" />
               Privacy Policy
             </Link>
-           
+            <span className="text-white/60">
+              Powered by{" "}
+              <span className="text-emerald-300/90 font-medium">Tlida Creative Studio</span>
+            </span>
           </div>
         </div>
       </div>

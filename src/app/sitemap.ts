@@ -1,10 +1,14 @@
 import { MetadataRoute } from "next";
-import { initialPrograms } from "@/config/initial-programs";
-import { getPublishedStories } from "@/lib/firebase/firestore";
+import { getPrograms, getPublishedStories } from "@/lib/content";
+
+export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
-  const stories = await getPublishedStories();
+  const [stories, programs] = await Promise.all([
+    getPublishedStories(),
+    getPrograms(),
+  ]);
 
   const staticRoutes: MetadataRoute.Sitemap = [
     {
@@ -25,7 +29,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly",
       priority: 0.9,
     },
-    ...initialPrograms.map((p) => ({
+    ...programs.map((p) => ({
       url: `${baseUrl}/programs/${p.slug}`,
       lastModified: new Date(),
       changeFrequency: "monthly" as const,

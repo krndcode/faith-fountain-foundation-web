@@ -1,6 +1,6 @@
 import React from "react";
 import { Metadata } from "next";
-import { getPublishedStories } from "@/lib/firebase/firestore";
+import { getPublishedStories } from "@/lib/content";
 import { PageHero } from "@/components/common/PageHero";
 import { StoryCard } from "@/components/news/StoryCard";
 import { EmptyState } from "@/components/common/States";

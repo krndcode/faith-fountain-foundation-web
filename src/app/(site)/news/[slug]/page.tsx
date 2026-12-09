@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { Metadata } from "next";
-import { getStoryBySlug, getPublishedStories } from "@/lib/firebase/firestore";
+import { getStoryBySlug, getPublishedStories } from "@/lib/content";
 import { formatDate } from "@/lib/utils";
 import { siteImages } from "@/config/site-images";
 import { PageHero } from "@/components/common/PageHero";
@@ -13,6 +13,8 @@ import { Calendar, User, Tag, ArrowLeft, Share2 } from "lucide-react";
 interface Props {
   params: { slug: string };
 }
+
+export const revalidate = 60; // reflect admin edits within a minute
 
 export async function generateStaticParams() {
   const stories = await getPublishedStories();

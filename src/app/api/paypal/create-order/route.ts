@@ -21,6 +21,16 @@ export async function POST(req: NextRequest) {
 
     // Check if real PayPal credentials are provided
     if (!isPayPalConfigured()) {
+      if (process.env.NODE_ENV === "production") {
+        return NextResponse.json(
+          {
+            error:
+              "PayPal is not configured. Add NEXT_PUBLIC_PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET.",
+          },
+          { status: 503 }
+        );
+      }
+
       // In sandbox development without configured API keys, return clear simulated ID
       // so developer can test the end-to-end UI and flow without crashing
       const mockOrderId = `SANDBOX-MOCK-ORDER-${Date.now()}`;

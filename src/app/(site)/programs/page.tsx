@@ -1,6 +1,6 @@
 import React from "react";
 import { Metadata } from "next";
-import { getPrograms } from "@/lib/firebase/firestore";
+import { getPrograms } from "@/lib/content";
 import { PageHero } from "@/components/common/PageHero";
 import { ProgramCard } from "@/components/programs/ProgramCard";
 import { CallToAction } from "@/components/common/CallToAction";
@@ -10,6 +10,8 @@ import {
   StaggerContainer,
   StaggerItem,
 } from "@/components/motion/MotionWrapper";
+
+export const revalidate = 60; // reflect admin edits within a minute
 
 export const metadata: Metadata = {
   title: "Our Programs | Education, Community, Children & Gospel Outreach",

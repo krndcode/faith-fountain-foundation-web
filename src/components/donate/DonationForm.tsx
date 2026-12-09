@@ -15,8 +15,33 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
-export function DonationForm() {
-  const [selectedCurrency, setSelectedCurrency] = useState("CAD");
+export interface DonationFormProps {
+  allowOnlineDonations?: boolean;
+  supportedCurrencies?: string[];
+  defaultCurrency?: string;
+}
+
+export function DonationForm({
+  allowOnlineDonations = true,
+  supportedCurrencies,
+  defaultCurrency = "CAD",
+}: DonationFormProps) {
+  const configuredCurrencies = supportedCurrencies
+    ? siteConfig.paypalCurrencies.filter((currency) =>
+        supportedCurrencies.includes(currency.code)
+      )
+    : siteConfig.paypalCurrencies;
+  const currencyOptions =
+    configuredCurrencies.length > 0
+      ? configuredCurrencies
+      : siteConfig.paypalCurrencies;
+
+  const initialCurrency =
+    currencyOptions.find((currency) => currency.code === defaultCurrency)?.code ||
+    currencyOptions[0]?.code ||
+    "CAD";
+
+  const [selectedCurrency, setSelectedCurrency] = useState(initialCurrency);
   const [selectedAmount, setSelectedAmount] = useState<number>(50);
   const [customAmount, setCustomAmount] = useState<string>("");
   const [isCustom, setIsCustom] = useState(false);
@@ -87,6 +112,38 @@ export function DonationForm() {
     setGeneralError(null);
     setInputError(null);
   };
+
+  if (!allowOnlineDonations) {
+    return (
+      <div className="bg-white rounded-2xl border border-brand-border p-6 sm:p-10 shadow-soft text-center space-y-5">
+        <div className="w-14 h-14 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center mx-auto">
+          <Heart className="w-7 h-7" />
+        </div>
+        <h2 className="font-serif text-2xl font-bold text-brand-forest">
+          Online Donations Are Temporarily Paused
+        </h2>
+        <p className="text-sm text-brand-charcoal-muted leading-relaxed max-w-md mx-auto">
+          We are not accepting online card donations through the website right
+          now. Please contact us to arrange a gift by bank transfer or mobile
+          money, or explore other ways to support the foundation.
+        </p>
+        <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+          <Link
+            href="/contact"
+            className="px-5 py-2.5 rounded-lg bg-brand-growth text-white hover:bg-brand-growth-hover font-semibold text-sm transition-colors"
+          >
+            Contact Us
+          </Link>
+          <Link
+            href="/get-involved"
+            className="px-5 py-2.5 rounded-lg border border-brand-forest text-brand-forest hover:bg-brand-forest/5 font-semibold text-sm transition-colors"
+          >
+            Other Ways to Give
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-white rounded-2xl border border-brand-border p-6 sm:p-10 shadow-soft">
@@ -202,7 +259,7 @@ export function DonationForm() {
               </span>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              {siteConfig.paypalCurrencies.map((c) => (
+              {currencyOptions.map((c) => (
                 <button
                   key={c.code}
                   type="button"

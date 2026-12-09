@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Menu, Bell, Shield } from "lucide-react";
+import { Menu, Shield } from "lucide-react";
 import { useAdminAuth } from "@/context/AdminAuthContext";
 
 interface AdminHeaderProps {
@@ -9,7 +9,7 @@ interface AdminHeaderProps {
 }
 
 export function AdminHeader({ onToggleMobileSidebar }: AdminHeaderProps) {
-  const { user, isDemoSession } = useAdminAuth();
+  const { user } = useAdminAuth();
 
   return (
     <header className="h-16 bg-white border-b border-brand-border px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30">
@@ -32,7 +32,7 @@ export function AdminHeader({ onToggleMobileSidebar }: AdminHeaderProps) {
           <Shield className="w-3.5 h-3.5 text-brand-growth" />
           <span className="font-semibold hidden sm:inline">Authorized:</span>
           <span className="font-mono text-brand-charcoal truncate max-w-[150px]">
-            {user?.email || (isDemoSession ? "local-admin" : "admin")}
+            {user?.email || "admin"}
           </span>
         </div>
       </div>

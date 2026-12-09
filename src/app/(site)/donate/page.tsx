@@ -2,6 +2,7 @@ import React from "react";
 import { Metadata } from "next";
 import { PageHero } from "@/components/common/PageHero";
 import { DonationForm } from "@/components/donate/DonationForm";
+import { getSiteSettings } from "@/lib/content";
 import {
   Heart,
   ShieldCheck,
@@ -12,13 +13,19 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
+// Settings (donation availability, currencies) are managed in the admin
+// dashboard, so this page must be rendered on demand instead of being baked
+// into the build with stale values.
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Donate Online | Support Faith Fountain Foundation",
   description:
     "Make a secure online charitable donation to Faith Fountain Foundation via PayPal Checkout to support education, orphanage care, hospital bill relief, and Gospel outreach.",
 };
 
-export default function DonatePage() {
+export default async function DonatePage() {
+  const settings = await getSiteSettings();
   return (
     <div>
       <PageHero
@@ -128,7 +135,11 @@ export default function DonatePage() {
 
             {/* Right Column: Donation Form & Checkout */}
             <div className="lg:col-span-7">
-              <DonationForm />
+              <DonationForm
+                allowOnlineDonations={settings.allowOnlineDonations}
+                supportedCurrencies={settings.supportedCurrencies}
+                defaultCurrency={settings.defaultCurrency}
+              />
             </div>
           </div>
         </div>

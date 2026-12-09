@@ -1,0 +1,219 @@
+import type {
+  DonationRecord,
+  Inquiry,
+  Program,
+  SiteSettings,
+  Story,
+} from "@/types";
+import { initialPrograms } from "@/config/initial-programs";
+import { initialStories } from "@/config/initial-stories";
+import { defaultSiteSettings } from "@/config/site-settings";
+import { ALLOWED_CURRENCIES } from "@/lib/validation/donation";
+import {
+  getSql,
+  isDatabaseConfigured,
+  mapProgramRow,
+  mapSettingsRow,
+  mapStoryRow,
+} from "@/lib/db";
+
+/* -------------------------------------------------------------------------- */
+/* Public reads                                                               */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Fetch all published stories, newest first.
+ *
+ * The seed modules remain a resilient fallback if the database is unreachable
+ * so the public site never renders an empty news section during an outage.
+ */
+export async function getPublishedStories(): Promise<Story[]> {
+  if (!isDatabaseConfigured()) {
+    return initialStories.filter((story) => story.published);
+  }
+
+  try {
+    const sql = getSql();
+    const rows = await sql`
+      select *
+      from stories
+      where published = true
+      order by coalesce(published_at, created_at) desc
+    `;
+
+    return rows.map(mapStoryRow);
+  } catch (error) {
+    console.warn(
+      "Could not retrieve stories from Neon Postgres, using initial dataset:",
+      error
+    );
+    return initialStories.filter((story) => story.published);
+  }
+}
+
+/** Fetch a single story by its URL slug. */
+export async function getStoryBySlug(slug: string): Promise<Story | null> {
+  if (!isDatabaseConfigured()) {
+    return initialStories.find((story) => story.slug === slug) ?? null;
+  }
+
+  try {
+    const sql = getSql();
+    const rows = await sql`select * from stories where slug = ${slug} limit 1`;
+
+    return rows[0] ? mapStoryRow(rows[0]) : null;
+  } catch (error) {
+    console.warn("Could not retrieve story by slug from Neon Postgres:", error);
+    return initialStories.find((story) => story.slug === slug) ?? null;
+  }
+}
+
+/** Fetch all active programs in their configured display order. */
+export async function getPrograms(): Promise<Program[]> {
+  if (!isDatabaseConfigured()) {
+    return initialPrograms.filter((program) => program.active);
+  }
+
+  try {
+    const sql = getSql();
+    const rows = await sql`
+      select *
+      from programs
+      where active = true
+      order by sort_order asc, title asc
+    `;
+
+    return rows.map(mapProgramRow);
+  } catch (error) {
+    console.warn(
+      "Could not retrieve programs from Neon Postgres, using initial programs:",
+      error
+    );
+    return initialPrograms.filter((program) => program.active);
+  }
+}
+
+/** Fetch a single active program by its URL slug. */
+export async function getProgramBySlug(slug: string): Promise<Program | null> {
+  const programs = await getPrograms();
+  return programs.find((program) => program.slug === slug) ?? null;
+}
+
+/**
+ * Read the public site settings row written by the admin dashboard.
+ * Falls back to the defaults when the row does not exist yet.
+ */
+export async function getSiteSettings(): Promise<SiteSettings> {
+  if (!isDatabaseConfigured()) {
+    return {
+      ...defaultSiteSettings,
+      supportedCurrencies: [...defaultSiteSettings.supportedCurrencies],
+    };
+  }
+
+  try {
+    const sql = getSql();
+    const rows = await sql`select * from site_settings where id = 'general' limit 1`;
+
+    if (!rows[0]) {
+      return {
+        ...defaultSiteSettings,
+        supportedCurrencies: [...defaultSiteSettings.supportedCurrencies],
+      };
+    }
+
+    const settings = mapSettingsRow(rows[0]);
+    const allowed = new Set<string>(ALLOWED_CURRENCIES);
+    const configuredCurrencies = settings.supportedCurrencies.filter((code) =>
+      allowed.has(code)
+    );
+    const supportedCurrencies =
+      configuredCurrencies.length > 0
+        ? configuredCurrencies
+        : [...defaultSiteSettings.supportedCurrencies];
+    const defaultCurrency = supportedCurrencies.includes(
+      settings.defaultCurrency
+    )
+      ? settings.defaultCurrency
+      : supportedCurrencies[0]!;
+
+    return { ...settings, supportedCurrencies, defaultCurrency };
+  } catch (error) {
+    console.warn("Could not retrieve site settings from Neon Postgres:", error);
+    return {
+      ...defaultSiteSettings,
+      supportedCurrencies: [...defaultSiteSettings.supportedCurrencies],
+    };
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Public writes                                                              */
+/* -------------------------------------------------------------------------- */
+
+/** Persist a contact or get-involved submission. */
+export async function saveInquiry(
+  inquiry: Omit<Inquiry, "id" | "createdAt" | "status">
+): Promise<{ success: boolean; id?: string }> {
+  const sql = getSql();
+
+  const rows = await sql`
+    insert into inquiries (
+      type, name, email, phone, subject, area_of_interest, message, privacy_consent
+    ) values (
+      ${inquiry.type},
+      ${inquiry.name},
+      ${inquiry.email},
+      ${inquiry.phone || null},
+      ${inquiry.subject || null},
+      ${inquiry.areaOfInterest || null},
+      ${inquiry.message},
+      ${inquiry.privacyConsent}
+    )
+    returning id
+  `;
+
+  return { success: true, id: rows[0]?.id ? String(rows[0].id) : undefined };
+}
+
+/**
+ * Persist a verified donation. PayPal capture IDs are unique, so replaying the
+ * same capture returns the existing record instead of creating a duplicate.
+ */
+export async function saveDonation(
+  donation: Omit<DonationRecord, "id" | "createdAt">
+): Promise<{ success: boolean; id?: string }> {
+  const sql = getSql();
+
+  const inserted = await sql`
+    insert into donations (
+      paypal_order_id, paypal_capture_id, amount, currency, status,
+      donor_email, donor_name
+    ) values (
+      ${donation.paypalOrderId},
+      ${donation.paypalCaptureId},
+      ${donation.amount},
+      ${donation.currency},
+      ${donation.status},
+      ${donation.donorEmail || null},
+      ${donation.donorName || null}
+    )
+    on conflict (paypal_capture_id) do nothing
+    returning id
+  `;
+
+  if (inserted[0]) {
+    return { success: true, id: String(inserted[0].id) };
+  }
+
+  const existing = await sql`
+    select id from donations where paypal_capture_id = ${donation.paypalCaptureId} limit 1
+  `;
+
+  console.warn(
+    "Duplicate PayPal capture attempted:",
+    donation.paypalCaptureId
+  );
+
+  return { success: true, id: existing[0]?.id ? String(existing[0].id) : undefined };
+}

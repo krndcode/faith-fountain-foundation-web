@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { Metadata } from "next";
-import { getProgramBySlug, getPrograms } from "@/lib/firebase/firestore";
+import { getProgramBySlug, getPrograms } from "@/lib/content";
 import { siteImages, SiteImageKey } from "@/config/site-images";
 import { PageHero } from "@/components/common/PageHero";
 import { PrimaryButton } from "@/components/common/PrimaryButton";
@@ -22,6 +22,8 @@ import {
 interface Props {
   params: { slug: string };
 }
+
+export const revalidate = 60; // reflect admin edits within a minute
 
 export async function generateStaticParams() {
   const programs = await getPrograms();

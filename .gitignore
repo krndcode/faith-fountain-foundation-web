@@ -34,7 +34,5 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# firebase
-.firebase/
-*-service-account*.json
-firebase-adminsdk*.json
+# neon
+.neon

@@ -6,7 +6,7 @@ const nextConfig = {
     remotePatterns: [
       {
         protocol: "https",
-        hostname: "firebasestorage.googleapis.com",
+        hostname: "**.storage.c-8.eu-central-1.aws.neon.tech",
       },
     ],
   },

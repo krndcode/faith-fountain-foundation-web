@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getInvolvedFormSchema } from "@/lib/validation/contact";
-import { saveInquiryToFirestore } from "@/lib/firebase/firestore";
+import { saveInquiry } from "@/lib/content";
 
 export async function POST(req: NextRequest) {
   try {
@@ -20,7 +20,7 @@ export async function POST(req: NextRequest) {
     const { name, email, phone, areaOfInterest, message, privacyConsent } =
       validation.data;
 
-    const result = await saveInquiryToFirestore({
+    const result = await saveInquiry({
       type: "get-involved",
       name,
       email,

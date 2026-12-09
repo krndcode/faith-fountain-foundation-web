@@ -3,7 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { siteConfig } from "@/config/site";
 import { siteImages } from "@/config/site-images";
-import { getPrograms, getPublishedStories } from "@/lib/firebase/firestore";
+import { getPrograms, getPublishedStories } from "@/lib/content";
 import { ProgramCard } from "@/components/programs/ProgramCard";
 import { StoryCard } from "@/components/news/StoryCard";
 import { PrimaryButton } from "@/components/common/PrimaryButton";

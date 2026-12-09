@@ -1,19 +1,26 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { AdminAuthProvider, useAdminAuth } from "@/context/AdminAuthContext";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { AdminHeader } from "@/components/admin/AdminHeader";
 import { usePathname, useRouter } from "next/navigation";
-import { Loader2 } from "lucide-react";
+import Link from "next/link";
+import { Loader2, ShieldAlert, LogOut } from "lucide-react";
 
 function AdminAuthGuard({ children }: { children: React.ReactNode }) {
-  const { isAdmin, loading } = useAdminAuth();
+  const { isAdmin, loading, user, authError, logout } = useAdminAuth();
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const isLoginPage = pathname === "/admin/login";
+
+  useEffect(() => {
+    if (!loading && !isAdmin && !isLoginPage && !user) {
+      router.replace("/admin/login");
+    }
+  }, [loading, isAdmin, isLoginPage, user, router]);
 
   if (loading) {
     return (
@@ -26,14 +33,49 @@ function AdminAuthGuard({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // If on login page, just render the login page
   if (isLoginPage) {
     return <>{children}</>;
   }
 
-  // If not logged in and not on login page, redirect
   if (!isAdmin) {
-    router.replace("/admin/login");
+    if (user) {
+      return (
+        <div className="min-h-screen flex items-center justify-center bg-brand-ivory p-4">
+          <div className="max-w-md w-full bg-white rounded-2xl border border-brand-border p-8 text-center shadow-soft space-y-4">
+            <div className="w-14 h-14 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center mx-auto">
+              <ShieldAlert className="w-7 h-7" />
+            </div>
+            <h1 className="font-serif text-2xl font-bold text-brand-forest">
+              Administrator Access Required
+            </h1>
+            <p className="text-sm text-brand-charcoal-muted leading-relaxed">
+              {authError ||
+                "Your account is signed in, but it does not have administrator access."}
+            </p>
+            <p className="text-xs text-brand-charcoal-muted">
+              Signed in as <span className="font-semibold">{user.email}</span>
+            </p>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => logout()}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-brand-forest text-white text-sm font-semibold hover:bg-brand-forest-light transition-colors"
+              >
+                <LogOut className="w-4 h-4" />
+                Sign Out
+              </button>
+              <Link
+                href="/"
+                className="text-sm font-semibold text-brand-growth hover:underline"
+              >
+                Return to Public Site
+              </Link>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="min-h-screen flex items-center justify-center bg-brand-ivory">
         <p className="text-sm text-brand-charcoal-muted">

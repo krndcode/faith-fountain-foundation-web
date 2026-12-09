@@ -14,8 +14,10 @@ A complete, production-quality website built for **Faith Fountain Foundation**, 
 - **Typography:** Lora (Editorial Serif Headings) & Lato (Clean Sans-Serif Body)
 - **Icons:** Lucide React
 - **Validation & Forms:** Zod, React Hook Form, `@hookform/resolvers`
-- **Backend & Database:** Firebase Authentication, Cloud Firestore, Firebase Storage
-- **Server-Side Operations:** Firebase Admin SDK, Next.js Route Handlers
+- **Database:** Neon Postgres (serverless HTTP driver, `@neondatabase/serverless`)
+- **Authentication:** Neon Auth (Managed Better Auth) with an email allowlist
+- **File Storage:** Neon Object Storage (S3-compatible, accessed with the AWS SDK)
+- **Server-Side Operations:** Next.js Route Handlers (admin API under `/api/admin/*`)
 - **Donation Processing:** PayPal Checkout (Server-side Orders & Capture verification)
 
 ---
@@ -52,8 +54,8 @@ A complete, production-quality website built for **Faith Fountain Foundation**, 
 9. **Privacy Policy:** `/privacy` - Child protection standards, minimal data collection, donor protection.
 10. **Custom 404:** `/not-found` - Branded page not found with navigation shortcuts.
 
-### Protected Administrator Dashboard (`/admin`)
-- **Login:** `/admin/login` - Secure administrator sign in with setup instructions.
+### Administrator Dashboard (`/admin`)
+- **Login:** `/admin/login` - Neon Auth sign in, account creation, and email OTP verification.
 - **Overview:** `/admin` - Real-time statistics, integration status, quick actions.
 - **News & Stories:** `/admin/stories` - View, publish, unpublish, and draft stories.
 - **Write New Story:** `/admin/stories/new` - Rich story composer with automated slug generation.
@@ -64,9 +66,11 @@ A complete, production-quality website built for **Faith Fountain Foundation**, 
 
 ### Secure Route Handlers
 - `POST /api/paypal/create-order` - Validates amount and currency, invokes PayPal v2 Orders API.
-- `POST /api/paypal/capture-order` - Captures payment on server, verifies status, prevents duplicates, saves minimal donation record to Firestore.
-- `POST /api/contact` - Validates contact form with Zod, saves to Firestore `inquiries`.
-- `POST /api/get-involved` - Validates participation form, saves to Firestore `inquiries`.
+- `POST /api/paypal/capture-order` - Captures payment on server, verifies status, prevents duplicates, saves a minimal donation record to Neon Postgres.
+- `POST /api/contact` - Validates contact form with Zod, saves to the Neon `inquiries` table.
+- `POST /api/get-involved` - Validates participation form, saves to the Neon `inquiries` table.
+- `/api/auth/*` - Same-origin proxy for Neon Auth (Managed Better Auth).
+- `/api/admin/*` - Authenticated administrator API. Every handler verifies the Neon Auth session and the administrator email allowlist before reading or writing data.
 
 ---
 
@@ -110,44 +114,57 @@ npm start
 
 ---
 
-## 5. Firebase Configuration Guide
+## 5. Neon Configuration Guide
 
-### 1. Create a Firebase Project
-1. Go to the [Firebase Console](https://console.firebase.google.com/).
-2. Create a new project: `faith-fountain-foundation`.
-3. Disable Google Analytics or enable as desired.
+The site runs on a dedicated Neon project. Everything lives in one Neon branch:
+Postgres for content, Neon Auth (Managed Better Auth) for administrator login,
+and Neon Object Storage for story images.
 
-### 2. Enable Authentication
-1. Navigate to **Authentication** &rarr; **Get started**.
-2. Under the **Sign-in method** tab, enable **Email/Password**.
-3. Under the **Users** tab, click **Add User**:
-   - Email: `faithfountain2022@gmail.com`
-   - Set a strong administrator password.
+### 1. Link and Provision
+Install the [Neon CLI](https://neon.com/docs/reference/cli-install), then:
+```bash
+neon login
+neon link          # link this repo to your Neon project
+neon deploy        # provision Auth and the object-storage bucket
+neon env pull      # write DATABASE_URL, NEON_AUTH_* and AWS_* into .env.local
+```
 
-### 3. Create Cloud Firestore
-1. Navigate to **Firestore Database** &rarr; **Create database**.
-2. Select your preferred server region (e.g., `northamerica-northeast1` or `us-central1`).
-3. Deploy the included `firestore.rules` and `firestore.indexes.json` using Firebase CLI:
-   ```bash
-   firebase deploy --only firestore
-   ```
+`neon.ts` in the repository root declares the resources that `neon deploy`
+creates: `auth: true` and the `faith-fountain-media` bucket (`public_read`).
 
-### 4. Configure Firebase Storage
-1. Navigate to **Storage** &rarr; **Get started**.
-2. Deploy the included `storage.rules`:
-   ```bash
-   firebase deploy --only storage
-   ```
+### 2. Add Application Secrets
+`neon env pull` does not generate every value. Add these to `.env.local`:
+```env
+# Signs the cached Neon Auth session cookie (32+ characters)
+NEON_AUTH_COOKIE_SECRET="run: openssl rand -base64 32"
 
-### 5. Generate Firebase Admin Service Account Key
-1. In Firebase Console, go to **Project Settings** (gear icon) &rarr; **Service accounts**.
-2. Click **Generate new private key** and download the JSON file.
-3. Copy `project_id`, `client_email`, and `private_key` into `.env.local`:
-   ```env
-   FIREBASE_ADMIN_PROJECT_ID="your-project-id"
-   FIREBASE_ADMIN_CLIENT_EMAIL="firebase-adminsdk-...@...iam.gserviceaccount.com"
-   FIREBASE_ADMIN_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n"
-   ```
+# Comma-separated allowlist of administrator emails
+ADMIN_EMAILS="faithfountain2022@gmail.com"
+INITIAL_ADMIN_EMAIL="faithfountain2022@gmail.com"
+
+# Object storage bucket name
+NEON_STORAGE_BUCKET="faith-fountain-media"
+```
+
+### 3. Create the Schema and Seed Content
+```bash
+npm run db:setup
+```
+The script is idempotent. It creates the `admin_users`, `stories`, `programs`,
+`inquiries`, `donations`, and `site_settings` tables, then seeds the starter
+stories, programs, settings, and administrator allowlist entry.
+
+### 4. Create the First Administrator
+1. Confirm the foundation email is listed in `ADMIN_EMAILS`.
+2. Open `/admin/login` and choose **Create Account**.
+3. Enter the 6-digit code emailed to that address to verify the account.
+4. Sign in. Only allowlisted emails can open the dashboard.
+
+### 5. Object Storage
+Story images are uploaded from the admin story editor through
+`POST /api/admin/upload`, which writes to the Neon bucket with the AWS SDK and
+returns a public URL. `next.config.mjs` allows images from
+`**.storage.<region>.aws.neon.tech`.
 
 ---
 
@@ -167,7 +184,7 @@ npm start
 ### 2. Testing Sandbox Checkout
 - Default test amounts are CAD $10, $25, $50, $100, $250 or custom.
 - In sandbox mode, use PayPal sandbox personal buyer accounts generated in your PayPal Developer dashboard to complete test payments.
-- When PayPal keys are not yet present in `.env.local`, an interactive **Sandbox Test Mode** button is provided on `/donate` to verify the order creation, capture, Firestore write, and receipt display workflow.
+- When PayPal keys are not yet present in `.env.local`, an interactive **Sandbox Test Mode** button is provided on `/donate` to verify the order creation, capture, Postgres write, and receipt display workflow.
 
 ### 3. Moving to Production
 1. Confirm supported currencies in your Canadian PayPal Business account.
@@ -207,10 +224,10 @@ To replace any asset with real photography:
 
 Before going live:
 - [ ] Set `NEXT_PUBLIC_SITE_URL` to your production domain (e.g. `https://faithfountain.org`).
-- [ ] Add Firebase web client variables to production environment.
-- [ ] Add Firebase Admin private key and client email to server environment.
-- [ ] Create the authorized administrator in Firebase Authentication.
+- [ ] Run `neon link`, `neon deploy`, and `neon env pull` against the production branch.
+- [ ] Add `NEON_AUTH_COOKIE_SECRET`, `ADMIN_EMAILS`, and `NEON_STORAGE_BUCKET` to the production environment.
+- [ ] Run `npm run db:setup` against the production database.
+- [ ] Create and verify the authorized administrator account at `/admin/login`.
 - [ ] Verify PayPal sandbox checkout end-to-end.
 - [ ] Switch `PAYPAL_MODE="live"` and add live PayPal credentials.
-- [ ] Deploy `firestore.rules` and `storage.rules`.
 - [ ] Replace SVG placeholder graphics with high-resolution foundation photographs.

@@ -58,7 +58,7 @@ export const initialPrograms: Program[] = [
     shortDescription:
       "Partnering with and donating essential supplies and care packages to Happy Home Orphanage.",
     fullDescription:
-      "Faith Fountain Foundation holds a dedicated commitment to loving and supporting children living in residential care homes. Since 2022, our regular donations to Happy Home Orphanage have provided critical sustenance, hygiene supplies, clothing, and educational items to children who lack parental care. We hold the privacy, safety, and dignity of these children as a sacred trust.",
+      "Faith Fountain Foundation holds a dedicated commitment to loving and supporting children living in residential care homes. In 2022, We made a donations to Happy Home Orphanage where we provided critical sustenance, hygiene supplies, clothing, and educational items to children who lack parental care. We hold the privacy, safety, and dignity of these children as a sacred trust.",
     objectives: [
       "Provide regular nutritional supplies, toiletries, and clothing to Happy Home Orphanage.",
       "Ensure children in care have access to proper school supplies and learning materials.",

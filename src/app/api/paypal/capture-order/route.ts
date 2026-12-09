@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { captureOrderSchema } from "@/lib/validation/donation";
 import { capturePayPalOrder, isPayPalConfigured } from "@/lib/paypal/server";
-import { saveDonationToFirestore } from "@/lib/firebase/firestore";
+import { saveDonation } from "@/lib/content";
 
 export async function POST(req: NextRequest) {
   try {
@@ -20,8 +20,29 @@ export async function POST(req: NextRequest) {
 
     const { orderId } = validation.data;
 
-    // In sandbox simulation mode (credentials not yet set in .env.local)
-    if (!isPayPalConfigured() || orderId.startsWith("SANDBOX-MOCK-ORDER-")) {
+    // Sandbox simulation is only available outside production. Without real
+    // credentials in production the endpoint refuses to invent a donation.
+    const allowSimulation =
+      process.env.NODE_ENV !== "production" && !isPayPalConfigured();
+
+    if (!isPayPalConfigured() && !allowSimulation) {
+      return NextResponse.json(
+        {
+          error:
+            "PayPal is not configured. Add NEXT_PUBLIC_PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET.",
+        },
+        { status: 503 }
+      );
+    }
+
+    if (allowSimulation || orderId.startsWith("SANDBOX-MOCK-ORDER-")) {
+      if (!allowSimulation) {
+        return NextResponse.json(
+          { error: "Invalid PayPal order reference." },
+          { status: 400 }
+        );
+      }
+
       const mockResult = {
         orderId,
         captureId: `SIM-CAPTURE-${Date.now()}`,
@@ -32,7 +53,7 @@ export async function POST(req: NextRequest) {
         donorName: body.donorName || "Kind Supporter",
       };
 
-      await saveDonationToFirestore({
+      await saveDonation({
         paypalOrderId: mockResult.orderId,
         paypalCaptureId: mockResult.captureId,
         amount: mockResult.amount,
@@ -54,7 +75,7 @@ export async function POST(req: NextRequest) {
 
     // Only record if successfully captured
     if (captureResult.status === "COMPLETED") {
-      await saveDonationToFirestore({
+      await saveDonation({
         paypalOrderId: captureResult.orderId,
         paypalCaptureId: captureResult.captureId,
         amount: captureResult.amount,
