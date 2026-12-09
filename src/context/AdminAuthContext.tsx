@@ -18,19 +18,28 @@ export interface AdminUser {
 interface SessionResponse {
   user: AdminUser | null;
   isAdmin: boolean;
+  isSuperAdmin: boolean;
+}
+
+interface SignUpResult {
+  user: AdminUser;
+  isAdmin: boolean;
 }
 
 interface AdminAuthContextType {
   user: AdminUser | null;
   loading: boolean;
   isAdmin: boolean;
+  isSuperAdmin: boolean;
   isAuthReady: boolean;
   authError: string | null;
   login: (email: string, pass: string) => Promise<void>;
-  signUp: (email: string, pass: string, name: string) => Promise<void>;
-  verifyEmail: (email: string, otp: string) => Promise<void>;
-  resendVerification: (email: string) => Promise<void>;
-  refresh: () => Promise<void>;
+  signUp: (
+    email: string,
+    pass: string,
+    name: string
+  ) => Promise<SignUpResult>;
+  refresh: () => Promise<SessionResponse | null>;
   logout: () => Promise<void>;
   isDemoSession: boolean;
 }
@@ -39,13 +48,14 @@ const AdminAuthContext = createContext<AdminAuthContextType>({
   user: null,
   loading: true,
   isAdmin: false,
+  isSuperAdmin: false,
   isAuthReady: false,
   authError: null,
   login: async () => {},
-  signUp: async () => {},
-  verifyEmail: async () => {},
-  resendVerification: async () => {},
-  refresh: async () => {},
+  signUp: async () => {
+    throw new Error("Sign up is unavailable outside AdminAuthProvider.");
+  },
+  refresh: async () => null,
   logout: async () => {},
   isDemoSession: false,
 });
@@ -62,6 +72,7 @@ function errorMessage(error: unknown, fallback: string): string {
 export function AdminAuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AdminUser | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
 
@@ -79,15 +90,19 @@ export function AdminAuthProvider({ children }: { children: React.ReactNode }) {
 
       setUser(data.user);
       setIsAdmin(Boolean(data.isAdmin && data.user));
+      setIsSuperAdmin(Boolean(data.isSuperAdmin && data.isAdmin && data.user));
       setAuthError(
         data.user && !data.isAdmin
           ? "Your account is signed in, but it does not have administrator access."
           : null
       );
+      return data;
     } catch {
       setUser(null);
       setIsAdmin(false);
+      setIsSuperAdmin(false);
       setAuthError(null);
+      return null;
     } finally {
       setLoading(false);
     }
@@ -135,47 +150,45 @@ export function AdminAuthProvider({ children }: { children: React.ReactNode }) {
           )
         );
       }
-    },
-    []
-  );
 
-  const verifyEmail = useCallback(
-    async (email: string, otp: string) => {
-      setAuthError(null);
-
-      const { error } = await authClient.emailOtp.verifyEmail({
-        email: email.trim(),
-        otp: otp.trim(),
-      });
-
-      if (error) {
+      const { data: session, error: sessionError } =
+        await authClient.getSession();
+      if (sessionError || !session?.user) {
         throw new Error(
-          errorMessage(error, "That verification code is invalid or expired.")
+          errorMessage(
+            sessionError,
+            "The account was created, but no signed-in user session was returned."
+          )
         );
       }
 
-      await refresh();
+      const adminSession = await refresh();
+      if (
+        !adminSession?.user ||
+        adminSession.user.id !== session.user.id
+      ) {
+        throw new Error(
+          "The account was created, but the application could not read back the current user session."
+        );
+      }
+
+      return {
+        user: {
+          id: session.user.id,
+          email: session.user.email,
+          name: session.user.name ?? undefined,
+        },
+        isAdmin: adminSession.isAdmin,
+      };
     },
     [refresh]
   );
-
-  const resendVerification = useCallback(async (email: string) => {
-    const { error } = await authClient.emailOtp.sendVerificationOtp({
-      email: email.trim(),
-      type: "email-verification",
-    });
-
-    if (error) {
-      throw new Error(
-        errorMessage(error, "Could not resend the verification code.")
-      );
-    }
-  }, []);
 
   const logout = useCallback(async () => {
     await authClient.signOut().catch(() => undefined);
     setUser(null);
     setIsAdmin(false);
+    setIsSuperAdmin(false);
     setAuthError(null);
   }, []);
 
@@ -185,12 +198,11 @@ export function AdminAuthProvider({ children }: { children: React.ReactNode }) {
         user,
         loading,
         isAdmin,
+        isSuperAdmin,
         isAuthReady: true,
         authError,
         login,
         signUp,
-        verifyEmail,
-        resendVerification,
         refresh,
         logout,
         // Kept in the context surface for the dashboard chrome; there is no

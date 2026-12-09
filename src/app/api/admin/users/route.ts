@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAdminUser } from "@/lib/api/admin";
+import { getAdminUser, getSuperAdminUser } from "@/lib/api/admin";
 import { getSql } from "@/lib/db";
-import { getAdminEmailAllowlist } from "@/lib/auth/admin";
+import {
+  getAdminEmailAllowlist,
+  isSuperAdminEmail,
+} from "@/lib/auth/admin";
 
 export const dynamic = "force-dynamic";
 
@@ -32,12 +35,19 @@ export async function GET() {
     name: row.name ? String(row.name) : "",
     createdAt: row.created_at ? new Date(row.created_at).toISOString() : "",
     source: "database" as "database" | "environment",
+    isSuperAdmin: isSuperAdminEmail(String(row.email)),
   }));
 
   // Include env-only allowlisted emails so admins can see the full effective allowlist.
   for (const email of Array.from(envAllowlist)) {
     if (!users.some((u) => u.email === email)) {
-      users.push({ email, name: "", createdAt: "", source: "environment" as "database" | "environment" });
+      users.push({
+        email,
+        name: "",
+        createdAt: "",
+        source: "environment" as "database" | "environment",
+        isSuperAdmin: isSuperAdminEmail(email),
+      });
     }
   }
 
@@ -47,9 +57,12 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
-  const admin = await getAdminUser();
+  const admin = await getSuperAdminUser();
   if (!admin) {
-    return NextResponse.json({ error: "Administrator access required." }, { status: 401 });
+    return NextResponse.json(
+      { error: "Super administrator access required." },
+      { status: 403 }
+    );
   }
 
   const body = await request.json().catch(() => null);

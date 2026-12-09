@@ -1,5 +1,5 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
-import { getAdminUser } from "@/lib/api/admin";
+import { getSuperAdminUser } from "@/lib/api/admin";
 import { getSql } from "@/lib/db";
 import { getAdminEmailAllowlist } from "@/lib/auth/admin";
 
@@ -8,9 +8,12 @@ export const dynamic = "force-dynamic";
 type RouteContext = { params: Promise<{ email: string }> };
 
 export async function DELETE(_request: NextRequest, context: RouteContext) {
-  const admin = await getAdminUser();
+  const admin = await getSuperAdminUser();
   if (!admin) {
-    return NextResponse.json({ error: "Administrator access required." }, { status: 401 });
+    return NextResponse.json(
+      { error: "Super administrator access required." },
+      { status: 403 }
+    );
   }
 
   const { email } = await context.params;

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/api/admin";
-import { isAdminEmail } from "@/lib/auth/admin";
+import { isAdminEmail, isSuperAdminEmail } from "@/lib/auth/admin";
 
 export const dynamic = "force-dynamic";
 
@@ -13,10 +13,15 @@ export async function GET() {
   const user = await getSessionUser();
 
   if (!user) {
-    return NextResponse.json({ user: null, isAdmin: false });
+    return NextResponse.json({
+      user: null,
+      isAdmin: false,
+      isSuperAdmin: false,
+    });
   }
 
   const isAdmin = await isAdminEmail(user.email);
+  const isSuperAdmin = isAdmin && isSuperAdminEmail(user.email);
 
-  return NextResponse.json({ user, isAdmin });
+  return NextResponse.json({ user, isAdmin, isSuperAdmin });
 }

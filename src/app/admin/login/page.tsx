@@ -20,7 +20,7 @@ import {
   MailCheck,
 } from "lucide-react";
 
-type Mode = "signin" | "signup" | "verify" | "forgot" | "reset";
+type Mode = "signin" | "signup" | "forgot" | "reset";
 
 function errorMessage(error: unknown, fallback: string): string {
   if (error && typeof error === "object" && "message" in error) {
@@ -32,14 +32,12 @@ function errorMessage(error: unknown, fallback: string): string {
 
 export default function AdminLoginPage() {
   const router = useRouter();
-  const { login, signUp, verifyEmail, resendVerification } = useAdminAuth();
+  const { login, signUp } = useAdminAuth();
 
   const [mode, setMode] = useState<Mode>("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
-  const [otp, setOtp] = useState("");
-  const [pendingEmail, setPendingEmail] = useState("");
   const [resetToken, setResetToken] = useState("");
   const [newPassword, setNewPassword] = useState("");
 
@@ -91,13 +89,18 @@ export default function AdminLoginPage() {
     setIsSubmitting(true);
 
     try {
-      await signUp(email, password, name);
-      setPendingEmail(email.trim());
-      setOtp("");
-      setMode("verify");
-      setNotice(
-        `We sent a 6-digit verification code to ${email.trim()}. Enter it below to finish creating your account.`
-      );
+      const result = await signUp(email, password, name);
+      setName("");
+      setPassword("");
+
+      if (result.isAdmin) {
+        router.push("/admin");
+      } else {
+        setMode("signin");
+        setNotice(
+          `Account created for ${result.user.email}. This email is not allowlisted for administrator access.`
+        );
+      }
     } catch (err: any) {
       setError(err?.message || "Could not create the account.");
     } finally {
@@ -105,34 +108,6 @@ export default function AdminLoginPage() {
     }
   };
 
-  const handleVerify = async (event: React.FormEvent) => {
-    event.preventDefault();
-    resetMessages();
-    setIsSubmitting(true);
-
-    try {
-      await verifyEmail(pendingEmail, otp);
-      router.push("/admin");
-    } catch (err: any) {
-      setError(err?.message || "That verification code is invalid or expired.");
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleResend = async () => {
-    resetMessages();
-    setIsSubmitting(true);
-
-    try {
-      await resendVerification(pendingEmail);
-      setNotice(`A fresh verification code was sent to ${pendingEmail}.`);
-    } catch (err: any) {
-      setError(err?.message || "Could not resend the verification code.");
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
   const handleForgotPassword = async (event: React.FormEvent) => {
     event.preventDefault();
     resetMessages();
@@ -206,58 +181,52 @@ export default function AdminLoginPage() {
         <div className="bg-white py-8 px-6 shadow-elevated rounded-2xl sm:px-10 border border-brand-border">
           <div className="text-center mb-6">
             <div className="w-12 h-12 rounded-xl bg-brand-growth-soft text-brand-growth flex items-center justify-center mx-auto mb-3">
-              {mode === "verify" ? (
-                <MailCheck className="w-6 h-6" />
-              ) : (
-                <Lock className="w-6 h-6" />
-              )}
+              <Lock className="w-6 h-6" />
             </div>
             <h2 className="font-serif text-2xl font-bold text-brand-forest">
-              {mode === "verify"
-                ? "Verify Your Email"
-                : mode === "forgot"
+              {mode === "forgot"
                 ? "Reset Password"
                 : mode === "reset"
                 ? "Set New Password"
+                : mode === "signup"
+                ? "Create Your Account"
                 : "Administrator Access"}
             </h2>
             <p className="text-xs text-brand-charcoal-muted mt-1">
-              {mode === "verify"
-                ? "Enter the verification code we emailed you"
-                : mode === "forgot"
+              {mode === "forgot"
                 ? "We will send a reset link to your email"
                 : mode === "reset"
                 ? "Enter your new administrator password"
+                : mode === "signup"
+                ? "Create an account with an email address on the administrator allowlist"
                 : "Authorized personnel portal for Faith Fountain Foundation"}
             </p>
           </div>
 
-          {mode !== "verify" && (
-            <div className="grid grid-cols-2 gap-1 p-1 mb-6 rounded-lg bg-brand-ivory border border-brand-border text-xs font-semibold">
-              <button
-                type="button"
-                onClick={() => switchMode("signin")}
-                className={`py-2 rounded-md transition-colors ${
-                  mode === "signin"
-                    ? "bg-white text-brand-forest shadow-sm"
-                    : "text-brand-charcoal-muted hover:text-brand-forest"
-                }`}
-              >
-                Sign In
-              </button>
-              <button
-                type="button"
-                onClick={() => switchMode("signup")}
-                className={`py-2 rounded-md transition-colors ${
-                  mode === "signup"
-                    ? "bg-white text-brand-forest shadow-sm"
-                    : "text-brand-charcoal-muted hover:text-brand-forest"
-                }`}
-              >
-                Create Account
-              </button>
-            </div>
-          )}
+          <div className="grid grid-cols-2 gap-1 p-1 mb-6 rounded-lg bg-brand-ivory border border-brand-border text-xs font-semibold">
+            <button
+              type="button"
+              onClick={() => switchMode("signin")}
+              className={`py-2 rounded-md transition-colors ${
+                mode === "signin"
+                  ? "bg-white text-brand-forest shadow-sm"
+                  : "text-brand-charcoal-muted hover:text-brand-forest"
+              }`}
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              onClick={() => switchMode("signup")}
+              className={`py-2 rounded-md transition-colors ${
+                mode === "signup"
+                  ? "bg-white text-brand-forest shadow-sm"
+                  : "text-brand-charcoal-muted hover:text-brand-forest"
+              }`}
+            >
+              Create Account
+            </button>
+          </div>
 
           {error && (
             <div
@@ -393,70 +362,6 @@ export default function AdminLoginPage() {
             </form>
           )}
 
-          {mode === "verify" && (
-            <form onSubmit={handleVerify} className="space-y-4">
-              <div>
-                <label
-                  htmlFor="admin-otp"
-                  className="block text-xs font-bold uppercase tracking-wider text-brand-forest mb-1.5"
-                >
-                  Verification Code
-                </label>
-                <div className="relative rounded-lg border border-brand-border focus-within:ring-2 focus-within:ring-brand-growth focus-within:border-brand-growth">
-                  <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-brand-charcoal-muted">
-                    <KeyRound className="w-4 h-4" />
-                  </span>
-                  <input
-                    id="admin-otp"
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    required
-                    value={otp}
-                    onChange={(event) => setOtp(event.target.value)}
-                    placeholder="123456"
-                    className="w-full pl-9 pr-3 py-2.5 rounded-lg text-sm tracking-[0.3em] text-brand-charcoal focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full py-3 px-4 rounded-lg bg-brand-growth hover:bg-brand-growth-hover text-white font-bold text-sm shadow-soft transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50"
-              >
-                {isSubmitting ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    Verifying Code...
-                  </>
-                ) : (
-                  <>
-                    <ShieldCheck className="w-4 h-4" />
-                    Verify &amp; Continue
-                  </>
-                )}
-              </button>
-
-              <div className="flex items-center justify-between text-[11px]">
-                <button
-                  type="button"
-                  onClick={handleResend}
-                  disabled={isSubmitting}
-                  className="font-semibold text-brand-growth hover:underline disabled:opacity-50"
-                >
-                  Resend code
-                </button>
-                <button
-                  type="button"
-                  onClick={() => switchMode("signin")}
-                  className="font-semibold text-brand-charcoal-muted hover:text-brand-forest"
-                >
-                  Back to sign in
-                </button>
-              </div>
-            </form>
-          )}
 
           <div className="mt-6 pt-4 border-t border-brand-border/60">
             <button

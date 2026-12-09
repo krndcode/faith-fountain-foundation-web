@@ -1,5 +1,5 @@
 import { getAuth } from "@/lib/auth/server";
-import { isAdminEmail } from "@/lib/auth/admin";
+import { isAdminEmail, isSuperAdminEmail } from "@/lib/auth/admin";
 
 export interface AdminSessionUser {
   id: string;
@@ -37,4 +37,12 @@ export async function getAdminUser(): Promise<AdminSessionUser | null> {
   if (!user) return null;
 
   return (await isAdminEmail(user.email)) ? user : null;
+}
+
+/** Return the signed-in user only when they have super-administrator access. */
+export async function getSuperAdminUser(): Promise<AdminSessionUser | null> {
+  const user = await getAdminUser();
+  if (!user || !isSuperAdminEmail(user.email)) return null;
+
+  return user;
 }

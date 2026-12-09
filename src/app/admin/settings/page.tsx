@@ -9,6 +9,7 @@ import {
 } from "@/lib/admin-data";
 import { fetchAdminStatus, type AdminStatus } from "@/lib/admin-status";
 import { LoadingState, ErrorState } from "@/components/common/States";
+import { useAdminAuth } from "@/context/AdminAuthContext";
 import {
   Save,
   ShieldAlert,
@@ -25,6 +26,7 @@ import {
 } from "lucide-react";
 
 export default function AdminSettingsPage() {
+  const { isSuperAdmin } = useAdminAuth();
   const [allowOnlineDonations, setAllowOnlineDonations] = useState(
     defaultSiteSettings.allowOnlineDonations
   );
@@ -47,7 +49,7 @@ export default function AdminSettingsPage() {
   const [status, setStatus] = useState<AdminStatus | null>(null);
   const [statusError, setStatusError] = useState<string | null>(null);
 
-  const [adminUsers, setAdminUsers] = useState<Array<{ email: string; name: string; createdAt: string; source: "database" | "environment" }>>([]);
+  const [adminUsers, setAdminUsers] = useState<Array<{ email: string; name: string; createdAt: string; source: "database" | "environment"; isSuperAdmin: boolean }>>([]);
   const [adminsLoading, setAdminsLoading] = useState(true);
   const [adminsError, setAdminsError] = useState<string | null>(null);
   const [newAdminEmail, setNewAdminEmail] = useState("");
@@ -505,8 +507,14 @@ export default function AdminSettingsPage() {
 
             <p className="text-xs text-brand-charcoal-muted leading-relaxed">
               Only allowlisted emails can open the admin dashboard after signing in with Neon Auth.
-              Emails set in <code className="bg-brand-ivory px-1 py-0.5 rounded border border-brand-border font-mono">ADMIN_EMAILS</code> are always allowed and must be removed from the environment to revoke access.
+              The super administrator can add or remove other administrators. The <code className="bg-brand-ivory px-1 py-0.5 rounded border border-brand-border font-mono">SUPER_ADMIN_EMAIL</code> is managed through the server environment.
             </p>
+
+            {!isSuperAdmin && (
+              <p className="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-3">
+                You can view the administrator list, but only the super administrator can change it.
+              </p>
+            )}
 
             {adminsError && (
               <div className="p-3 rounded-lg border bg-red-50 border-red-200 text-red-800 text-xs flex items-start gap-2">
@@ -515,7 +523,7 @@ export default function AdminSettingsPage() {
               </div>
             )}
 
-            <form onSubmit={handleAddAdmin} className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-3 items-end">
+            {isSuperAdmin && <form onSubmit={handleAddAdmin} className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-3 items-end">
               <div>
                 <label htmlFor="new-admin-email" className="block text-xs font-bold uppercase tracking-wider text-brand-forest mb-1.5">Administrator Email</label>
                 <input id="new-admin-email" type="email" required value={newAdminEmail} onChange={(e) => setNewAdminEmail(e.target.value)} placeholder="name@example.com" className="w-full px-4 py-2.5 rounded-lg border border-brand-border text-sm text-brand-charcoal focus:outline-none focus:ring-2 focus:ring-brand-growth bg-white" />
@@ -528,7 +536,7 @@ export default function AdminSettingsPage() {
                 {adminActionPending === "add" ? <Loader2 className="w-4 h-4 animate-spin" /> : <UserPlus className="w-4 h-4" />}
                 Add Admin
               </button>
-            </form>
+            </form>}
 
             <div className="border border-brand-border rounded-xl overflow-hidden">
               <div className="bg-brand-ivory px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-brand-forest border-b border-brand-border">
@@ -545,17 +553,18 @@ export default function AdminSettingsPage() {
                       <div className="min-w-0">
                         <p className="font-medium text-brand-forest truncate">{u.email}</p>
                         <p className="text-[11px] text-brand-charcoal-muted">
-                          {u.name ? u.name + " · " : ""}{u.source === "environment" ? "Environment allowlist" : "Database allowlist"}
+                          {u.name ? `${u.name} · ` : ""}
+                          {u.isSuperAdmin ? "Super administrator" : "Administrator"} · {u.source === "environment" ? "Environment allowlist" : "Database allowlist"}
                         </p>
                       </div>
-                      {u.source === "database" ? (
+                      {isSuperAdmin && u.source === "database" ? (
                         <button type="button" onClick={() => handleRemoveAdmin(u.email)} disabled={adminActionPending === u.email} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 text-red-700 text-xs font-semibold hover:bg-red-50 disabled:opacity-50 shrink-0">
                           {adminActionPending === u.email ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
                           Remove
                         </button>
-                      ) : (
+                      ) : u.source === "environment" ? (
                         <span className="text-[11px] text-brand-charcoal-muted shrink-0">Managed via env</span>
-                      )}
+                      ) : null}
                     </li>
                   ))}
                 </ul>

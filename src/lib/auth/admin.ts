@@ -8,12 +8,25 @@ import { getSql, isDatabaseConfigured } from "@/lib/db";
  * `admin_users` table lets the allowlist live in Postgres.
  */
 export function getAdminEmailAllowlist(): string[] {
-  return [process.env.ADMIN_EMAILS, process.env.INITIAL_ADMIN_EMAIL]
+  return [
+    process.env.ADMIN_EMAILS,
+    process.env.INITIAL_ADMIN_EMAIL,
+    process.env.SUPER_ADMIN_EMAIL,
+  ]
     .filter(Boolean)
     .join(",")
     .split(",")
     .map((email) => email.trim().toLowerCase())
     .filter(Boolean);
+}
+
+export function isSuperAdminEmail(
+  email: string | null | undefined
+): boolean {
+  const normalized = email?.trim().toLowerCase();
+  const superAdminEmail = process.env.SUPER_ADMIN_EMAIL?.trim().toLowerCase();
+
+  return Boolean(normalized && superAdminEmail && normalized === superAdminEmail);
 }
 
 export async function isAdminEmail(
