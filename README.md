@@ -139,11 +139,11 @@ creates: `auth: true` and the `faith-fountain-media` bucket (`public_read`).
 NEON_AUTH_COOKIE_SECRET="run: openssl rand -base64 32"
 
 # Comma-separated allowlist of administrator emails
-ADMIN_EMAILS="faithfountain2022@gmail.com"
-INITIAL_ADMIN_EMAIL="faithfountain2022@gmail.com"
+ADMIN_EMAILS=
+INITIAL_ADMIN_EMAIL
 
 # Object storage bucket name
-NEON_STORAGE_BUCKET="faith-fountain-media"
+NEON_STORAGE_BUCKET=
 ```
 
 ### 3. Create the Schema and Seed Content
