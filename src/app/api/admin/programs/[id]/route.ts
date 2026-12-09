@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminUser } from "@/lib/api/admin";
 import { getSql, mapProgramRow } from "@/lib/db";
+import { revalidateProgramContent } from "@/lib/revalidate-content";
 
 export const dynamic = "force-dynamic";
 
@@ -62,6 +63,8 @@ export async function PUT(request: NextRequest, context: RouteContext) {
     if (!rows[0]) {
       return NextResponse.json({ error: "Program not found." }, { status: 404 });
     }
+
+    revalidateProgramContent();
 
     return NextResponse.json({ success: true });
   }
@@ -126,6 +129,8 @@ export async function PUT(request: NextRequest, context: RouteContext) {
     return NextResponse.json({ error: "Program not found." }, { status: 404 });
   }
 
+  revalidateProgramContent();
+
   return NextResponse.json({ success: true });
 }
 export async function DELETE(_request: NextRequest, context: RouteContext) {
@@ -146,6 +151,8 @@ export async function DELETE(_request: NextRequest, context: RouteContext) {
   if (!rows[0]) {
     return NextResponse.json({ error: "Program not found." }, { status: 404 });
   }
+
+  revalidateProgramContent();
 
   return NextResponse.json({ success: true });
 }

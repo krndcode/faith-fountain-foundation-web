@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAdminUser } from "@/lib/api/admin";
 import { getSql, mapStoryRow } from "@/lib/db";
 import { storyFormSchema } from "@/lib/validation/story";
+import { revalidateStoryContent } from "@/lib/revalidate-content";
 
 export const dynamic = "force-dynamic";
 
@@ -93,6 +94,8 @@ export async function PUT(request: NextRequest, context: RouteContext) {
     return NextResponse.json({ error: "Story not found." }, { status: 404 });
   }
 
+  revalidateStoryContent();
+
   return NextResponse.json({ success: true });
 }
 
@@ -114,6 +117,8 @@ export async function DELETE(_request: NextRequest, context: RouteContext) {
   if (!rows[0]) {
     return NextResponse.json({ error: "Story not found." }, { status: 404 });
   }
+
+  revalidateStoryContent();
 
   return NextResponse.json({ success: true });
 }

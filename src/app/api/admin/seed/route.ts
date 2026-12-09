@@ -3,6 +3,10 @@ import { getAdminUser } from "@/lib/api/admin";
 import { getSql } from "@/lib/db";
 import { initialStories } from "@/config/initial-stories";
 import { initialPrograms } from "@/config/initial-programs";
+import {
+  revalidateProgramContent,
+  revalidateStoryContent,
+} from "@/lib/revalidate-content";
 
 export const dynamic = "force-dynamic";
 
@@ -54,6 +58,7 @@ export async function POST(request: NextRequest) {
     }
 
     result.stories = initialStories.length;
+    revalidateStoryContent();
   }
 
   if (type === "programs" || type === "all") {
@@ -87,6 +92,7 @@ export async function POST(request: NextRequest) {
     }
 
     result.programs = initialPrograms.length;
+    revalidateProgramContent();
   }
 
   return NextResponse.json(result);

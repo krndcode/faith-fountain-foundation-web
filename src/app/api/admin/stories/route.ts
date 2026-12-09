@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAdminUser } from "@/lib/api/admin";
 import { getSql, mapStoryRow } from "@/lib/db";
 import { storyFormSchema } from "@/lib/validation/story";
+import { revalidateStoryContent } from "@/lib/revalidate-content";
 
 export const dynamic = "force-dynamic";
 
@@ -79,6 +80,8 @@ export async function POST(request: NextRequest) {
     )
     returning id
   `;
+
+  revalidateStoryContent();
 
   return NextResponse.json({ id: String(rows[0]!.id) }, { status: 201 });
 }

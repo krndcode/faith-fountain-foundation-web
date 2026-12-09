@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminUser } from "@/lib/api/admin";
 import { getSql, mapProgramRow } from "@/lib/db";
+import { revalidateProgramContent } from "@/lib/revalidate-content";
 
 export const dynamic = "force-dynamic";
 
@@ -78,6 +79,8 @@ export async function POST(request: NextRequest) {
     )
     returning *
   `;
+
+  revalidateProgramContent();
 
   return NextResponse.json(mapProgramRow(rows[0]!), { status: 201 });
 }

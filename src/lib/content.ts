@@ -173,7 +173,12 @@ export async function saveInquiry(
     returning id
   `;
 
-  return { success: true, id: rows[0]?.id ? String(rows[0].id) : undefined };
+  const id = rows[0]?.id;
+  if (!id) {
+    throw new Error("Neon did not return an ID for the saved inquiry.");
+  }
+
+  return { success: true, id: String(id) };
 }
 
 /**
