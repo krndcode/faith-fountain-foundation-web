@@ -11,7 +11,7 @@ import { CallToAction } from "@/components/common/CallToAction";
 import { Calendar, User, Tag, ArrowLeft, Share2 } from "lucide-react";
 
 interface Props {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }
 
 export const revalidate = 60; // reflect admin edits within a minute
@@ -22,7 +22,8 @@ export async function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const story = await getStoryBySlug(params.slug);
+  const { slug } = await params;
+  const story = await getStoryBySlug(slug);
   if (!story) return { title: "Story Not Found" };
 
   return {
@@ -39,7 +40,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function StoryDetailPage({ params }: Props) {
-  const story = await getStoryBySlug(params.slug);
+  const { slug } = await params;
+  const story = await getStoryBySlug(slug);
 
   if (!story || !story.published) {
     notFound();

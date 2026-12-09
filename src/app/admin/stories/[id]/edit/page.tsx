@@ -2,17 +2,15 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { useParams } from "next/navigation";
 import { getStoryById } from "@/lib/admin-data";
 import { StoryForm } from "@/components/admin/StoryForm";
 import { LoadingState, ErrorState } from "@/components/common/States";
 import type { Story } from "@/types";
 import { ArrowLeft } from "lucide-react";
 
-export default function EditStoryPage({
-  params,
-}: {
-  params: { id: string };
-}) {
+export default function EditStoryPage() {
+  const { id } = useParams<{ id: string }>();
   const [story, setStory] = useState<Story | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -26,7 +24,7 @@ export default function EditStoryPage({
       setError(null);
 
       try {
-        const result = await getStoryById(params.id);
+        const result = await getStoryById(id);
         if (!cancelled) setStory(result);
       } catch (err: any) {
         if (!cancelled) {
@@ -42,7 +40,7 @@ export default function EditStoryPage({
     return () => {
       cancelled = true;
     };
-  }, [params.id, reloadKey]);
+  }, [id, reloadKey]);
 
   if (loading) {
     return <LoadingState message="Loading story..." />;

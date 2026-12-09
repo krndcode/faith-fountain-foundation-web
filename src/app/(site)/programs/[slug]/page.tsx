@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 
 interface Props {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }
 
 export const revalidate = 60; // reflect admin edits within a minute
@@ -31,7 +31,8 @@ export async function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const program = await getProgramBySlug(params.slug);
+  const { slug } = await params;
+  const program = await getProgramBySlug(slug);
   if (!program) return { title: "Program Not Found" };
 
   return {
@@ -41,7 +42,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ProgramDetailPage({ params }: Props) {
-  const program = await getProgramBySlug(params.slug);
+  const { slug } = await params;
+  const program = await getProgramBySlug(slug);
 
   if (!program) {
     notFound();

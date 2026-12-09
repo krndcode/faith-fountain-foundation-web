@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { getProgramById, updateProgram } from "@/lib/admin-data";
 import { LoadingState, ErrorState } from "@/components/common/States";
 import { siteImages, SiteImageKey } from "@/config/site-images";
@@ -54,11 +54,8 @@ function toFormState(program: Program): ProgramFormState {
   };
 }
 
-export default function EditProgramPage({
-  params,
-}: {
-  params: { id: string };
-}) {
+export default function EditProgramPage() {
+  const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const [program, setProgram] = useState<Program | null>(null);
   const [form, setForm] = useState<ProgramFormState | null>(null);
@@ -78,7 +75,7 @@ export default function EditProgramPage({
       setLoadError(null);
 
       try {
-        const result = await getProgramById(params.id);
+        const result = await getProgramById(id);
         if (cancelled) return;
         setProgram(result);
         setForm(result ? toFormState(result) : null);
@@ -96,7 +93,7 @@ export default function EditProgramPage({
     return () => {
       cancelled = true;
     };
-  }, [params.id, reloadKey]);
+  }, [id, reloadKey]);
 
   const updateField = <K extends keyof ProgramFormState>(
     key: K,

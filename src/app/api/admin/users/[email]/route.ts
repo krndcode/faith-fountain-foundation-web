@@ -5,7 +5,7 @@ import { getAdminEmailAllowlist } from "@/lib/auth/admin";
 
 export const dynamic = "force-dynamic";
 
-type RouteContext = { params: { email: string } };
+type RouteContext = { params: Promise<{ email: string }> };
 
 export async function DELETE(_request: NextRequest, context: RouteContext) {
   const admin = await getAdminUser();
@@ -13,7 +13,8 @@ export async function DELETE(_request: NextRequest, context: RouteContext) {
     return NextResponse.json({ error: "Administrator access required." }, { status: 401 });
   }
 
-  const target = decodeURIComponent(context.params.email || "").trim().toLowerCase();
+  const { email } = await context.params;
+  const target = decodeURIComponent(email || "").trim().toLowerCase();
   if (!target) {
     return NextResponse.json({ error: "Email is required." }, { status: 400 });
   }

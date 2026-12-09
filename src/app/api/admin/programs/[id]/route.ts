@@ -4,7 +4,7 @@ import { getSql, mapProgramRow } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
-type RouteContext = { params: { id: string } };
+type RouteContext = { params: Promise<{ id: string }> };
 
 export async function GET(_request: NextRequest, context: RouteContext) {
   const admin = await getAdminUser();
@@ -15,9 +15,10 @@ export async function GET(_request: NextRequest, context: RouteContext) {
     );
   }
 
+  const { id } = await context.params;
   const sql = getSql();
   const rows = await sql`
-    select * from programs where id = ${context.params.id} limit 1
+    select * from programs where id = ${id} limit 1
   `;
 
   if (!rows[0]) {
@@ -42,6 +43,7 @@ export async function PUT(request: NextRequest, context: RouteContext) {
     );
   }
 
+  const { id } = await context.params;
   const body = await request.json().catch(() => null);
 
   if (!body || typeof body !== "object") {
@@ -49,7 +51,6 @@ export async function PUT(request: NextRequest, context: RouteContext) {
   }
 
   const sql = getSql();
-  const id = context.params.id;
 
   if (typeof body.active === "boolean" && body.title === undefined) {
     const rows = await sql`
@@ -136,9 +137,10 @@ export async function DELETE(_request: NextRequest, context: RouteContext) {
     );
   }
 
+  const { id } = await context.params;
   const sql = getSql();
   const rows = await sql`
-    delete from programs where id = ${context.params.id} returning id
+    delete from programs where id = ${id} returning id
   `;
 
   if (!rows[0]) {

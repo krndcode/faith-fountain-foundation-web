@@ -5,7 +5,7 @@ import { storyFormSchema } from "@/lib/validation/story";
 
 export const dynamic = "force-dynamic";
 
-type RouteContext = { params: { id: string } };
+type RouteContext = { params: Promise<{ id: string }> };
 
 export async function GET(_request: NextRequest, context: RouteContext) {
   const admin = await getAdminUser();
@@ -16,9 +16,10 @@ export async function GET(_request: NextRequest, context: RouteContext) {
     );
   }
 
+  const { id } = await context.params;
   const sql = getSql();
   const rows = await sql`
-    select * from stories where id = ${context.params.id} limit 1
+    select * from stories where id = ${id} limit 1
   `;
 
   if (!rows[0]) {
@@ -37,6 +38,7 @@ export async function PUT(request: NextRequest, context: RouteContext) {
     );
   }
 
+  const { id } = await context.params;
   const body = await request.json().catch(() => null);
   const validation = storyFormSchema.safeParse(body);
 
@@ -56,7 +58,7 @@ export async function PUT(request: NextRequest, context: RouteContext) {
   const sql = getSql();
 
   const duplicate = await sql`
-    select 1 from stories where slug = ${slug} and id <> ${context.params.id} limit 1
+    select 1 from stories where slug = ${slug} and id <> ${id} limit 1
   `;
   if (duplicate.length > 0) {
     return NextResponse.json(
@@ -83,7 +85,7 @@ export async function PUT(request: NextRequest, context: RouteContext) {
         else published_at
       end,
       updated_at = ${now}
-    where id = ${context.params.id}
+    where id = ${id}
     returning id
   `;
 
@@ -103,9 +105,10 @@ export async function DELETE(_request: NextRequest, context: RouteContext) {
     );
   }
 
+  const { id } = await context.params;
   const sql = getSql();
   const rows = await sql`
-    delete from stories where id = ${context.params.id} returning id
+    delete from stories where id = ${id} returning id
   `;
 
   if (!rows[0]) {
