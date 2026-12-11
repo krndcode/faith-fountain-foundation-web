@@ -176,8 +176,8 @@ returns a public URL. `next.config.mjs` allows images from
 3. Create a **REST API app** named `Faith Fountain Donations`.
 4. Copy your **Client ID** and **Secret**:
    ```env
-   NEXT_PUBLIC_PAYPAL_CLIENT_ID="your-sandbox-client-id"
-   PAYPAL_CLIENT_SECRET="your-sandbox-client-secret"
+   NEXT_PUBLIC_PAYPAL_CLIENT_ID=
+   PAYPAL_CLIENT_SECRET=
    PAYPAL_MODE="sandbox"
    ```
 
