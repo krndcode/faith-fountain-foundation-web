@@ -20,7 +20,7 @@ const lato = Lato({
 
 export const metadata: Metadata = {
   metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"
+    process.env.NEXT_PUBLIC_SITE_URL || "https://faithfountainfoundation.org"
   ),
   title: {
     default: `${siteConfig.name} | ${siteConfig.motto}`,
@@ -82,7 +82,22 @@ export default function RootLayout({
         className="min-h-screen flex flex-col font-sans bg-white text-brand-charcoal antialiased selection:bg-brand-growth selection:text-white"
         suppressHydrationWarning
       >
-        {children}
+        <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "NGO",
+            name: siteConfig.name,
+            url: "https://faithfountainfoundation.org",
+            email: siteConfig.contact.email,
+            description: siteConfig.description,
+            foundingDate: String(siteConfig.establishedYear),
+            areaServed: ["Canada", "Ghana"],
+          }),
+        }}
+      />
+      {children}
       </body>
     </html>
   );

@@ -4,7 +4,7 @@ import { getPrograms, getPublishedStories } from "@/lib/content";
 export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://faithfountainfoundation.org";
   const [stories, programs] = await Promise.all([
     getPublishedStories(),
     getPrograms(),

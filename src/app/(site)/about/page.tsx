@@ -22,6 +22,14 @@ export const metadata: Metadata = {
   title: "About Us | Our Story, Mission, Vision & Values",
   description:
     "Learn about Faith Fountain Foundation, established in 2022 with head office in Canada and branches in Ghana, demonstrating God's love through practical service.",
+  alternates: { canonical: "/about" },
+  openGraph: {
+    title: "About Faith Fountain Foundation",
+    description:
+      "Learn about Faith Fountain Foundation, established in 2022 with head office in Canada and branches in Ghana.",
+    images: ["/images/about-story.jpg"],
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function AboutPage() {

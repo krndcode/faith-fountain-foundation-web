@@ -8,6 +8,15 @@ export const metadata: Metadata = {
   title: "Privacy Policy | Faith Fountain Foundation",
   description:
     "Read the Privacy Policy of Faith Fountain Foundation regarding personal data, donor records, child protection, and security practices.",
+  alternates: { canonical: "/privacy" },
+  openGraph: {
+    title: "Privacy Policy | Faith Fountain Foundation",
+    description:
+      "Privacy Policy and data protection practices.",
+    images: ["/images/hero.png"],
+  },
+  twitter: { card: "summary_large_image" },
+  robots: { index: true, follow: true },
 };
 
 export default function PrivacyPolicyPage() {

@@ -19,6 +19,14 @@ export const metadata: Metadata = {
   title: "Get Involved | Volunteer, Partner & Donate Items",
   description:
     "Join Faith Fountain Foundation by giving financially, donating school supplies, volunteering, or partnering with our Christian community initiatives in Canada and Ghana.",
+  alternates: { canonical: "/get-involved" },
+  openGraph: {
+    title: "Get Involved with Faith Fountain Foundation",
+    description:
+      "Volunteer, partner, or donate items to Faith Fountain Foundation.",
+    images: ["/images/hero.png"],
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function GetInvolvedPage() {

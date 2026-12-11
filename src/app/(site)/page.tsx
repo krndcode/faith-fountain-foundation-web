@@ -1,11 +1,16 @@
-import React from "react";
+import { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { siteConfig } from "@/config/site";
 import { siteImages } from "@/config/site-images";
 import { getPrograms, getPublishedStories } from "@/lib/content";
 import { ProgramCard } from "@/components/programs/ProgramCard";
+import dynamic from "next/dynamic";
 import { StoryCard } from "@/components/news/StoryCard";
+
+const NewsBlog = dynamic(() => import("@/components/news/NewsBlog").then((mod) => mod.NewsBlog), {
+  loading: () => null,
+});
 import { PrimaryButton } from "@/components/common/PrimaryButton";
 import { SecondaryButton } from "@/components/common/SecondaryButton";
 import { SectionHeading } from "@/components/common/SectionHeading";
@@ -29,6 +34,19 @@ import {
 } from "lucide-react";
 
 export const revalidate = 60; // revalidate every minute
+
+export const metadata: Metadata = {
+  title: "Faith Fountain Foundation | Faith in Action. Hope for Every Life.",
+  description:
+    "Faith Fountain Foundation is a Christian nonprofit established in 2022 with head office in Canada and branches in Ghana, supporting education, orphanage care, hospital bill relief, and Gospel outreach.",
+  alternates: { canonical: "/" },
+  openGraph: {
+    title: "Faith Fountain Foundation | Faith in Action. Hope for Every Life.",
+    description:
+      "Support education, orphanage care, hospital bill relief, and Gospel outreach through Faith Fountain Foundation.",
+    images: ["/images/hero.png"],
+  },
+};
 
 export default async function HomePage() {
   const programs = await getPrograms();

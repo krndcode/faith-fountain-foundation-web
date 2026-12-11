@@ -35,9 +35,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const program = await getProgramBySlug(slug);
   if (!program) return { title: "Program Not Found" };
 
+  const imageKey = program.imageKey as SiteImageKey;
+  const imageConfig = siteImages[imageKey] || siteImages.educationSupport;
   return {
     title: `${program.title} | Faith Fountain Foundation Programs`,
     description: program.shortDescription,
+    alternates: { canonical: `/programs/${program.slug}` },
+    openGraph: {
+      title: program.title,
+      description: program.shortDescription,
+      images: [imageConfig.src],
+    },
   };
 }
 

@@ -10,6 +10,14 @@ export const metadata: Metadata = {
   title: "News and Stories | Field Reports & Updates",
   description:
     "Read the latest field reports, donation updates, and community stories from Faith Fountain Foundation in Canada and Ghana.",
+  alternates: { canonical: "/news" },
+  openGraph: {
+    title: "News and Stories | Faith Fountain Foundation",
+    description:
+      "Latest field reports and community stories.",
+    images: ["/images/hero.png"],
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 // Always read the latest published stories so new admin posts appear

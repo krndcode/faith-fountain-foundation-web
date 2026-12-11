@@ -26,15 +26,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const story = await getStoryBySlug(slug);
   if (!story) return { title: "Story Not Found" };
 
+  const imageSrc = getStoryImageSrc(story.featuredImage);
   return {
     title: `${story.title} | Faith Fountain Foundation News`,
     description: story.summary,
+    alternates: { canonical: `/news/${story.slug}` },
     openGraph: {
       title: story.title,
       description: story.summary,
       type: "article",
       publishedTime: story.publishedAt,
       authors: [story.author],
+      images: [imageSrc],
     },
   };
 }

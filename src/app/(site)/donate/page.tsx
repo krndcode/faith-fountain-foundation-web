@@ -22,6 +22,14 @@ export const metadata: Metadata = {
   title: "Donate Online | Support Faith Fountain Foundation",
   description:
     "Make a secure online charitable donation to Faith Fountain Foundation via Paystack Checkout to support education, orphanage care, hospital bill relief, and Gospel outreach.",
+  alternates: { canonical: "/donate" },
+  openGraph: {
+    title: "Donate to Faith Fountain Foundation",
+    description:
+      "Make a secure online charitable donation via Paystack Checkout.",
+    images: ["/images/hero.png"],
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export default async function DonatePage() {

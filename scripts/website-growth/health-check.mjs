@@ -1,0 +1,1 @@
+const baseUrl = "https://faithfountainfoundation.org"; const paths = ["/", "/about", "/programs", "/donate", "/contact"]; for (const p of paths) { const res = await fetch(baseUrl + p); console.log(p, res.status); }

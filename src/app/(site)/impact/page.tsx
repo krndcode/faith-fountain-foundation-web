@@ -25,6 +25,14 @@ export const metadata: Metadata = {
   title: "Our Impact | Documented Community Service Since 2022",
   description:
     "Review documented charitable activities of Faith Fountain Foundation, including donations to schools, Happy Home Orphanage, hospital bill relief, and future building goals.",
+  alternates: { canonical: "/impact" },
+  openGraph: {
+    title: "Our Impact | Faith Fountain Foundation",
+    description:
+      "Documented charitable activities since 2022.",
+    images: ["/images/hero.png"],
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function ImpactPage() {

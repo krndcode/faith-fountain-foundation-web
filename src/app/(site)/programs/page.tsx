@@ -17,6 +17,14 @@ export const metadata: Metadata = {
   title: "Our Programs | Education, Community, Children & Gospel Outreach",
   description:
     "Explore the charitable programs of Faith Fountain Foundation, providing school learning materials, community relief, orphanage support, hospital bill assistance, and gospel ministry.",
+  alternates: { canonical: "/programs" },
+  openGraph: {
+    title: "Our Programs | Faith Fountain Foundation",
+    description:
+      "Charitable programs supporting education, community, children and gospel outreach.",
+    images: ["/images/hero.png"],
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export default async function ProgramsPage() {

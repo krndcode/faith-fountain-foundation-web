@@ -16,6 +16,14 @@ export const metadata: Metadata = {
   title: "Contact Us | Canada & Ghana Foundation Offices",
   description:
     "Contact Faith Fountain Foundation via email, Ghana telephone numbers, WhatsApp, or Facebook. We are ready to answer your inquiries.",
+  alternates: { canonical: "/contact" },
+  openGraph: {
+    title: "Contact Faith Fountain Foundation",
+    description:
+      "Contact Faith Fountain Foundation via email, Ghana telephone numbers, WhatsApp, or Facebook.",
+    images: ["/images/hero.png"],
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function ContactPage() {
