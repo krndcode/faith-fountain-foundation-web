@@ -21,7 +21,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Donate Online | Support Faith Fountain Foundation",
   description:
-    "Make a secure online charitable donation to Faith Fountain Foundation via PayPal Checkout to support education, orphanage care, hospital bill relief, and Gospel outreach.",
+    "Make a secure online charitable donation to Faith Fountain Foundation via Paystack Checkout to support education, orphanage care, hospital bill relief, and Gospel outreach.",
 };
 
 export default async function DonatePage() {
@@ -110,7 +110,7 @@ export default async function DonatePage() {
                   <span>Secure Server-Side Processing</span>
                 </div>
                 <p className="text-xs text-brand-charcoal-muted leading-relaxed">
-                  All transactions are processed through official PayPal
+                  All transactions are processed through official Paystack
                   Checkout and verified directly by our secure servers. We never
                   store credit card numbers or financial passwords.
                 </p>

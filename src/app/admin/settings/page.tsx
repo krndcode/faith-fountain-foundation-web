@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { siteConfig } from "@/config/site";
 import { defaultSiteSettings } from "@/config/site-settings";
+import { getOnlineCurrencyCodes } from "@/config/currencies";
 import {
   subscribeToSiteSettings,
   saveSiteSettings,
@@ -36,9 +37,8 @@ export default function AdminSettingsPage() {
   const [defaultCurrency, setDefaultCurrency] = useState(
     defaultSiteSettings.defaultCurrency
   );
-  const [storedPaypalMode, setStoredPaypalMode] = useState<"sandbox" | "live">(
-    defaultSiteSettings.paypalMode
-  );
+
+  const onlineCurrencyCodes = getOnlineCurrencyCodes();
 
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -71,7 +71,6 @@ export default function AdminSettingsPage() {
               : [...defaultSiteSettings.supportedCurrencies]
           );
           setDefaultCurrency(settings.defaultCurrency);
-          setStoredPaypalMode(settings.paypalMode);
           setLoading(false);
         },
         (err) => {
@@ -180,6 +179,8 @@ export default function AdminSettingsPage() {
     setSaveError(null);
 
     setSupportedCurrencies((current) => {
+      if (!onlineCurrencyCodes.includes(code)) return current;
+
       const next = current.includes(code)
         ? current.filter((item) => item !== code)
         : [...current, code];
@@ -210,7 +211,6 @@ export default function AdminSettingsPage() {
 
     try {
       await saveSiteSettings({
-        paypalMode: status?.paypalMode || storedPaypalMode,
         allowOnlineDonations,
         supportedCurrencies,
         defaultCurrency: currencyToSave,
@@ -225,7 +225,7 @@ export default function AdminSettingsPage() {
     }
   };
 
-  const paypalMode = status?.paypalMode || storedPaypalMode;
+  const paystackMode = status?.paystackMode || "test";
 
   return (
     <div className="max-w-4xl space-y-6">
@@ -290,7 +290,7 @@ export default function AdminSettingsPage() {
                 </label>
                 <p className="text-[11px] text-brand-charcoal-muted leading-relaxed">
                   When disabled, the public donate page explains how to give by
-                  other means and PayPal checkout is hidden.
+                  other means and Paystack checkout is hidden.
                 </p>
               </div>
             </div>
@@ -302,21 +302,22 @@ export default function AdminSettingsPage() {
                 </span>
                 <div className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-lg border border-brand-border bg-brand-ivory/30">
                   <span className="text-sm font-semibold text-brand-forest uppercase">
-                    {paypalMode === "live" ? "Live" : "Sandbox"}
+                    {paystackMode === "live" ? "Live" : "Test"}
                   </span>
                   <span
                     className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                      paypalMode === "live"
+                      paystackMode === "live"
                         ? "bg-red-100 text-red-800"
                         : "bg-amber-100 text-amber-800"
                     }`}
                   >
-                    {paypalMode === "live" ? "Real Funds" : "Test Mode"}
+                    {paystackMode === "live" ? "Real Funds" : "Test Mode"}
                   </span>
                 </div>
                 <p className="mt-1 text-[11px] text-brand-charcoal-muted flex items-start gap-1">
                   <Lock className="w-3 h-3 mt-0.5 shrink-0" />
-                  Set by the PAYPAL_MODE environment variable on the server.
+                  Set by the PAYSTACK_SECRET_KEY environment variable on the
+                  server.
                 </p>
               </div>
 
@@ -340,7 +341,7 @@ export default function AdminSettingsPage() {
                   {supportedCurrencies.length === 0 && (
                     <option value="">Select a currency below</option>
                   )}
-                  {siteConfig.paypalCurrencies
+                  {siteConfig.donationCurrencies
                     .filter((currency) =>
                       supportedCurrencies.includes(currency.code)
                     )
@@ -358,17 +359,26 @@ export default function AdminSettingsPage() {
                 Supported Currencies
               </span>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                {siteConfig.paypalCurrencies.map((currency) => {
+                {siteConfig.donationCurrencies.map((currency) => {
                   const checked = supportedCurrencies.includes(currency.code);
+                  const available = onlineCurrencyCodes.includes(currency.code);
                   return (
                     <button
                       key={currency.code}
                       type="button"
+                      disabled={!available}
+                      title={
+                        available
+                          ? undefined
+                          : `${currency.label} is not enabled for this Paystack account. Update NEXT_PUBLIC_PAYSTACK_CURRENCIES after Paystack approves it.`
+                      }
                       onClick={() => toggleCurrency(currency.code)}
                       className={`px-3 py-2 rounded-lg border text-xs font-semibold transition-all ${
                         checked
                           ? "bg-brand-forest text-white border-brand-forest"
-                          : "bg-white text-brand-charcoal border-brand-border hover:bg-brand-ivory"
+                          : available
+                          ? "bg-white text-brand-charcoal border-brand-border hover:bg-brand-ivory"
+                          : "bg-brand-ivory/50 text-brand-charcoal-muted/60 border-brand-border/60 cursor-not-allowed"
                       }`}
                     >
                       {currency.code} ({currency.symbol})
@@ -387,9 +397,9 @@ export default function AdminSettingsPage() {
                 Production Mode Safeguard
               </p>
               <p className="leading-relaxed font-sans">
-                Live donations must only be enabled after thorough sandbox
-                payment testing with verified foundation PayPal merchant
-                credentials.
+                Live donations must only be enabled after thorough test-mode
+                payment testing with verified Paystack merchant credentials for
+                the foundation&apos;s Ghana account.
               </p>
             </div>
           </div>
@@ -416,24 +426,24 @@ export default function AdminSettingsPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div className="p-3 rounded-lg bg-brand-ivory flex items-center justify-between">
                   <span className="font-semibold text-brand-forest">
-                    PayPal Credentials
+                    Paystack Credentials
                   </span>
                   <span
                     className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                      status.paypalConfigured
+                      status.paystackConfigured
                         ? "bg-emerald-100 text-emerald-800"
                         : "bg-red-100 text-red-800"
                     }`}
                   >
-                    {status.paypalConfigured ? "Configured" : "Missing"}
+                    {status.paystackConfigured ? "Configured" : "Missing"}
                   </span>
                 </div>
                 <div className="p-3 rounded-lg bg-brand-ivory flex items-center justify-between">
                   <span className="font-semibold text-brand-forest">
-                    PayPal Mode
+                    Paystack Mode
                   </span>
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-brand-forest/10 text-brand-forest">
-                    {status.paypalMode}
+                    {status.paystackMode}
                   </span>
                 </div>
                 <div className="p-3 rounded-lg bg-brand-ivory flex items-center justify-between">

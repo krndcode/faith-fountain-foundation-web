@@ -169,24 +169,22 @@ async function main() {
   const settingsUpdate = await call("/api/admin/settings", {
     method: "PUT",
     body: JSON.stringify({
-      paypalMode: "sandbox",
       allowOnlineDonations: false,
-      supportedCurrencies: ["CAD", "USD"],
-      defaultCurrency: "USD",
+      supportedCurrencies: ["GHS"],
+      defaultCurrency: "GHS",
     }),
   });
   check(
     "update settings",
     settingsUpdate.status === 200 &&
       settingsUpdate.data?.allowOnlineDonations === false &&
-      settingsUpdate.data?.defaultCurrency === "USD",
+      settingsUpdate.data?.defaultCurrency === "GHS",
     JSON.stringify(settingsUpdate.data)
   );
 
   const settingsRestore = await call("/api/admin/settings", {
     method: "PUT",
     body: JSON.stringify({
-      paypalMode: original.paypalMode,
       allowOnlineDonations: original.allowOnlineDonations,
       supportedCurrencies: original.supportedCurrencies,
       defaultCurrency: original.defaultCurrency,

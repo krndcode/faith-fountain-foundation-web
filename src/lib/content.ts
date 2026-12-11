@@ -8,10 +8,11 @@ import type {
 import { initialPrograms } from "@/config/initial-programs";
 import { initialStories } from "@/config/initial-stories";
 import { defaultSiteSettings } from "@/config/site-settings";
-import { ALLOWED_CURRENCIES } from "@/lib/validation/donation";
+import { getOnlineCurrencyCodes } from "@/config/currencies";
 import {
   getSql,
   isDatabaseConfigured,
+  mapDonationRow,
   mapProgramRow,
   mapSettingsRow,
   mapStoryRow,
@@ -123,7 +124,7 @@ export async function getSiteSettings(): Promise<SiteSettings> {
     }
 
     const settings = mapSettingsRow(rows[0]);
-    const allowed = new Set<string>(ALLOWED_CURRENCIES);
+    const allowed = new Set<string>(getOnlineCurrencyCodes());
     const configuredCurrencies = settings.supportedCurrencies.filter((code) =>
       allowed.has(code)
     );
@@ -182,28 +183,70 @@ export async function saveInquiry(
 }
 
 /**
- * Persist a verified donation. PayPal capture IDs are unique, so replaying the
- * same capture returns the existing record instead of creating a duplicate.
+ * Persist a verified donation or create/refresh a pending Paystack record.
+ *
+ * Paystack references are unique, so replaying the same verification or
+ * webhook returns the existing row instead of creating a duplicate. A record
+ * that has already reached COMPLETED is never downgraded by a later PENDING or
+ * FAILED event.
  */
+export interface DonationInput {
+  paystackReference: string;
+  paystackTransactionId?: string;
+  amount: number;
+  currency: string;
+  status: DonationRecord["status"];
+  donorEmail?: string;
+  donorName?: string;
+  donorPhone?: string;
+  donorMessage?: string;
+  paidAt?: string;
+}
+
 export async function saveDonation(
-  donation: Omit<DonationRecord, "id" | "createdAt">
+  donation: DonationInput
 ): Promise<{ success: boolean; id?: string }> {
   const sql = getSql();
 
   const inserted = await sql`
     insert into donations (
-      paypal_order_id, paypal_capture_id, amount, currency, status,
-      donor_email, donor_name
+      provider, paystack_reference, paystack_transaction_id, amount, currency,
+      status, donor_email, donor_name, donor_phone, donor_message, paid_at
     ) values (
-      ${donation.paypalOrderId},
-      ${donation.paypalCaptureId},
+      'paystack',
+      ${donation.paystackReference},
+      ${donation.paystackTransactionId || null},
       ${donation.amount},
       ${donation.currency},
       ${donation.status},
       ${donation.donorEmail || null},
-      ${donation.donorName || null}
+      ${donation.donorName || null},
+      ${donation.donorPhone || null},
+      ${donation.donorMessage || null},
+      ${donation.paidAt || null}
     )
-    on conflict (paypal_capture_id) do nothing
+    on conflict (paystack_reference) do update set
+      paystack_transaction_id = coalesce(
+        excluded.paystack_transaction_id,
+        donations.paystack_transaction_id
+      ),
+      status = case
+        when donations.status = 'COMPLETED' then donations.status
+        else excluded.status
+      end,
+      amount = case
+        when donations.status = 'COMPLETED' then donations.amount
+        else excluded.amount
+      end,
+      currency = case
+        when donations.status = 'COMPLETED' then donations.currency
+        else excluded.currency
+      end,
+      donor_email = coalesce(donations.donor_email, excluded.donor_email),
+      donor_name = coalesce(donations.donor_name, excluded.donor_name),
+      donor_phone = coalesce(donations.donor_phone, excluded.donor_phone),
+      donor_message = coalesce(donations.donor_message, excluded.donor_message),
+      paid_at = coalesce(donations.paid_at, excluded.paid_at)
     returning id
   `;
 
@@ -212,13 +255,34 @@ export async function saveDonation(
   }
 
   const existing = await sql`
-    select id from donations where paypal_capture_id = ${donation.paypalCaptureId} limit 1
+    select id from donations
+    where paystack_reference = ${donation.paystackReference}
+    limit 1
   `;
 
   console.warn(
-    "Duplicate PayPal capture attempted:",
-    donation.paypalCaptureId
+    "Duplicate Paystack reference handled idempotently:",
+    donation.paystackReference
   );
 
-  return { success: true, id: existing[0]?.id ? String(existing[0].id) : undefined };
+  return {
+    success: true,
+    id: existing[0]?.id ? String(existing[0].id) : undefined,
+  };
+}
+
+/** Read a donation by Paystack reference for server-side amount checks. */
+export async function getDonationByReference(
+  reference: string
+): Promise<DonationRecord | null> {
+  const sql = getSql();
+  const rows = await sql`
+    select * from donations
+    where paystack_reference = ${reference}
+    limit 1
+  `;
+
+  if (!rows[0]) return null;
+
+  return mapDonationRow(rows[0]);
 }

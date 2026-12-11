@@ -120,26 +120,54 @@ async function main() {
   await sql`
     create table if not exists donations (
       id text primary key default gen_random_uuid()::text,
+      provider text not null default 'paypal' check (provider in ('paypal', 'paystack')),
       paypal_order_id text not null default '',
-      paypal_capture_id text not null unique,
+      paypal_capture_id text unique,
+      paystack_reference text unique,
+      paystack_transaction_id text,
       amount numeric(12, 2) not null default 0,
-      currency text not null default 'CAD',
+      currency text not null default 'GHS',
       status text not null default 'COMPLETED' check (status in ('COMPLETED', 'PENDING', 'FAILED')),
       donor_email text,
       donor_name text,
+      donor_phone text,
+      donor_message text,
+      paid_at timestamptz,
       created_at timestamptz not null default now()
     )
   `;
 
+  // Additive migration for databases created by the earlier PayPal release.
+  // Historical PayPal rows are preserved; new Paystack rows leave the PayPal
+  // columns empty.
+  await sql`alter table donations add column if not exists provider text not null default 'paypal'`;
+  await sql`alter table donations add column if not exists paystack_reference text`;
+  await sql`alter table donations add column if not exists paystack_transaction_id text`;
+  await sql`alter table donations add column if not exists donor_phone text`;
+  await sql`alter table donations add column if not exists donor_message text`;
+  await sql`alter table donations add column if not exists paid_at timestamptz`;
+  await sql`alter table donations alter column paypal_capture_id drop not null`;
+  await sql`alter table donations alter column currency set default 'GHS'`;
+  await sql`create unique index if not exists donations_paystack_reference_key on donations (paystack_reference)`;
+
   await sql`
     create table if not exists site_settings (
       id text primary key default 'general',
-      paypal_mode text not null default 'sandbox' check (paypal_mode in ('sandbox', 'live')),
       allow_online_donations boolean not null default true,
-      supported_currencies jsonb not null default '["CAD","USD","EUR","GBP"]'::jsonb,
-      default_currency text not null default 'CAD',
+      supported_currencies jsonb not null default '["GHS"]'::jsonb,
+      default_currency text not null default 'GHS',
       updated_at timestamptz not null default now()
     )
+  `;
+
+  // Move the untouched legacy default (CAD/USD/EUR/GBP) to GHS for the Ghana
+  // Paystack account, without overwriting a configuration an admin has edited.
+  await sql`
+    update site_settings
+    set supported_currencies = '["GHS"]'::jsonb,
+        default_currency = 'GHS',
+        updated_at = now()
+    where supported_currencies = '["CAD","USD","EUR","GBP"]'::jsonb
   `;
 
   await sql`create index if not exists stories_published_idx on stories (published, published_at desc)`;
@@ -198,10 +226,9 @@ async function main() {
 
   await sql`
     insert into site_settings (
-      id, paypal_mode, allow_online_donations, supported_currencies,
-      default_currency
+      id, allow_online_donations, supported_currencies, default_currency
     ) values (
-      'general', ${defaultSiteSettings.paypalMode},
+      'general',
       ${defaultSiteSettings.allowOnlineDonations},
       ${JSON.stringify(defaultSiteSettings.supportedCurrencies)}::jsonb,
       ${defaultSiteSettings.defaultCurrency}

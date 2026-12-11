@@ -49,21 +49,31 @@ export interface Inquiry {
   createdAt: string;
 }
 
+export type DonationProvider = "paypal" | "paystack";
+
 export interface DonationRecord {
   id: string;
-  paypalOrderId: string;
-  paypalCaptureId: string;
+  provider: DonationProvider;
+  /** Legacy PayPal identifiers, retained for historical records only. */
+  paypalOrderId?: string;
+  paypalCaptureId?: string;
+  /** Paystack payment reference used for reconciliation and webhooks. */
+  paystackReference?: string;
+  /** Paystack's numeric transaction identifier, when available. */
+  paystackTransactionId?: string;
   amount: number;
   currency: string;
   status: "COMPLETED" | "PENDING" | "FAILED";
   donorEmail?: string;
   donorName?: string;
+  donorPhone?: string;
+  donorMessage?: string;
   createdAt: string;
+  paidAt?: string;
 }
 
 export interface SiteSettings {
   id?: string;
-  paypalMode: "sandbox" | "live";
   allowOnlineDonations: boolean;
   supportedCurrencies: string[];
   defaultCurrency: string;

@@ -70,7 +70,7 @@ export default function AdminDashboardPage() {
           </h1>
           <p className="text-sm text-white/80 leading-relaxed font-sans">
             Welcome to the management console. Here you can publish field stories,
-            review community inquiries, inspect verified PayPal donation
+            review community inquiries, inspect verified Paystack donation
             records, and configure site settings.
           </p>
         </div>
@@ -228,10 +228,10 @@ export default function AdminDashboardPage() {
           <div className="space-y-3 text-xs">
             <div className="p-3 rounded-lg bg-brand-ivory flex items-center justify-between">
               <span className="font-semibold text-brand-forest">
-                PayPal Integration Mode
+                Paystack Integration Mode
               </span>
               <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-semibold uppercase text-[10px]">
-                {status?.paypalMode === "live" ? "Live" : "Sandbox (Test Mode)"}
+                {status?.paystackMode === "live" ? "Live" : "Test Mode"}
               </span>
             </div>
 

@@ -1,3 +1,5 @@
+import { DONATION_CURRENCIES } from "@/config/currencies";
+
 export interface NavItem {
   title: string;
   href: string;
@@ -90,11 +92,6 @@ export const siteConfig = {
     "Mathematical sets",
     "Other useful learning materials",
   ],
-  paypalCurrencies: [
-    { code: "CAD", symbol: "CA$", label: "Canadian Dollar (CAD)" },
-    { code: "USD", symbol: "$", label: "US Dollar (USD)" },
-    { code: "GBP", symbol: "£", label: "British Pound (GBP)" },
-    { code: "EUR", symbol: "€", label: "Euro (EUR)" },
-  ],
+  donationCurrencies: DONATION_CURRENCIES,
   defaultDonationAmounts: [10, 25, 50, 100, 250],
 };

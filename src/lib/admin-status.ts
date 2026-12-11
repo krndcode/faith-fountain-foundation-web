@@ -1,6 +1,6 @@
 export interface AdminStatus {
-  paypalMode: "sandbox" | "live";
-  paypalConfigured: boolean;
+  paystackMode: "test" | "live";
+  paystackConfigured: boolean;
   databaseConfigured: boolean;
   neonAuthConfigured: boolean;
   storageConfigured: boolean;

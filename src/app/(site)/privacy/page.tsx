@@ -42,7 +42,7 @@ export default function PrivacyPolicyPage() {
                 Secure Donations
               </h3>
               <p className="text-xs text-brand-charcoal-muted leading-relaxed">
-                Online gifts are handled securely through PayPal. We never store
+                Online gifts are handled securely through Paystack. We never store
                 debit/credit card numbers or sensitive financial authentication
                 credentials.
               </p>
@@ -87,7 +87,7 @@ export default function PrivacyPolicyPage() {
               <ul className="list-disc pl-6 space-y-1.5 text-brand-charcoal-muted">
                 <li>Submit an inquiry through our Contact Us page.</li>
                 <li>Submit a volunteer, partnership, or in-kind donation inquiry through our Get Involved form.</li>
-                <li>Make a charitable financial gift through our PayPal Checkout integration.</li>
+                <li>Make a charitable financial gift through our Paystack Checkout integration.</li>
                 <li>Communicate directly with our team via email, telephone, or WhatsApp.</li>
               </ul>
               <p>
@@ -101,18 +101,19 @@ export default function PrivacyPolicyPage() {
                 3. How We Process Online Donations
               </h2>
               <p>
-                Online donations are initiated through PayPal’s official
+                Online donations are initiated through Paystack’s official
                 checkout infrastructure. Payment transactions are executed
-                directly on PayPal’s encrypted servers. Faith Fountain
+                directly on Paystack’s encrypted servers. Faith Fountain
                 Foundation does not receive, process, or store credit card
                 numbers, CVVs, or bank account credentials.
               </p>
               <p>
-                Following verified server-side capture, our system retains a
-                minimal administrative record comprising the PayPal order ID,
-                capture reference, amount, currency, status, and timestamp.
-                These records are restricted strictly to authorized
-                administrators for financial accounting and audit purposes.
+                Following verified server-side validation, our system retains a
+                minimal administrative record comprising the Paystack
+                transaction reference, transaction ID, amount, currency, status,
+                and timestamp. These records are restricted strictly to
+                authorized administrators for financial accounting and audit
+                purposes.
               </p>
             </section>
 

@@ -18,7 +18,7 @@ A complete, production-quality website built for **Faith Fountain Foundation**, 
 - **Authentication:** Neon Auth (Managed Better Auth) with an email allowlist
 - **File Storage:** Neon Object Storage (S3-compatible, accessed with the AWS SDK)
 - **Server-Side Operations:** Next.js Route Handlers (admin API under `/api/admin/*`)
-- **Donation Processing:** PayPal Checkout (Server-side Orders & Capture verification)
+- **Donation Processing:** Paystack Checkout (Server-side initialization, verification, and webhooks)
 
 ---
 
@@ -49,7 +49,7 @@ A complete, production-quality website built for **Faith Fountain Foundation**, 
 5. **News & Stories:** `/news` - Published field stories and reports.
    - **Story Detail:** `/news/[slug]` - Dynamic article narrative.
 6. **Get Involved:** `/get-involved` - 4 participation pathways (Donate Money, Donate Items, Volunteer, Partner), requested school supplies checklist, and inquiry form.
-7. **Donate Online:** `/donate` - Multi-currency (CAD default, USD, EUR, GBP), suggested amounts, custom amount, server-verified PayPal checkout, and receipt state.
+7. **Donate Online:** `/donate` - GHS-first currency selection, suggested amounts, custom amount, server-verified Paystack checkout, and receipt state.
 8. **Contact Us:** `/contact` - Official email, Ghana telephone lines, WhatsApp link, Canada & Ghana locations, Facebook link, and validated contact form.
 9. **Privacy Policy:** `/privacy` - Child protection standards, minimal data collection, donor protection.
 10. **Custom 404:** `/not-found` - Branded page not found with navigation shortcuts.
@@ -61,12 +61,13 @@ A complete, production-quality website built for **Faith Fountain Foundation**, 
 - **Write New Story:** `/admin/stories/new` - Rich story composer with automated slug generation.
 - **Programs:** `/admin/programs` - Toggle program status and preview public pages.
 - **Inquiries Inbox:** `/admin/inquiries` - View and manage contact and get-involved submissions.
-- **Donation Records:** `/admin/donations` - Server-verified PayPal capture records.
-- **Site Settings:** `/admin/settings` - Toggle PayPal sandbox/live mode, configure currencies.
+- **Donation Records:** `/admin/donations` - Server-verified Paystack transaction records.
+- **Site Settings:** `/admin/settings` - Toggle online donations and configure currencies.
 
 ### Secure Route Handlers
-- `POST /api/paypal/create-order` - Validates amount and currency, invokes PayPal v2 Orders API.
-- `POST /api/paypal/capture-order` - Captures payment on server, verifies status, prevents duplicates, saves a minimal donation record to Neon Postgres.
+- `POST /api/paystack/initialize` - Validates amount/currency/donor details, initializes a Paystack transaction, and saves a PENDING record.
+- `POST /api/paystack/verify` - Verifies the transaction with Paystack on the server, checks status/amount/currency, and marks the donation COMPLETED only on a successful charge.
+- `POST /api/paystack/webhook` - Validates the `x-paystack-signature` HMAC-SHA512 header and reconciles `charge.success` / `charge.failed` events idempotently.
 - `POST /api/contact` - Validates contact form with Zod, saves to the Neon `inquiries` table.
 - `POST /api/get-involved` - Validates participation form, saves to the Neon `inquiries` table.
 - `/api/auth/*` - Same-origin proxy for Neon Auth (Managed Better Auth).
@@ -175,28 +176,48 @@ returns a public URL. `next.config.mjs` allows images from
 
 ---
 
-## 6. PayPal Sandbox & Live Integration Guide
+## 6. Paystack Test & Live Integration Guide
 
-### 1. Obtain PayPal Credentials
-1. Log into the [PayPal Developer Portal](https://developer.paypal.com/).
-2. Navigate to **Apps & Credentials** &rarr; **Sandbox**.
-3. Create a **REST API app** named `Faith Fountain Donations`.
-4. Copy your **Client ID** and **Secret**:
+### 1. Obtain Paystack Credentials
+1. Log into the [Paystack Dashboard](https://dashboard.paystack.com/).
+2. Open **Settings &rarr; API Keys & Webhooks**.
+3. Copy the **Test Public Key**, **Test Secret Key**, and later the live equivalents:
    ```env
-   NEXT_PUBLIC_PAYPAL_CLIENT_ID=
-   PAYPAL_CLIENT_SECRET=
-   PAYPAL_MODE="sandbox"
+   NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY=
+   PAYSTACK_SECRET_KEY=
+   NEXT_PUBLIC_PAYSTACK_CURRENCIES="GHS"
+   NEXT_PUBLIC_DEFAULT_CURRENCY="GHS"
    ```
 
-### 2. Testing Sandbox Checkout
-- Default test amounts are CAD $10, $25, $50, $100, $250 or custom.
-- In sandbox mode, use PayPal sandbox personal buyer accounts generated in your PayPal Developer dashboard to complete test payments.
-- When PayPal keys are not yet present in `.env.local`, an interactive **Sandbox Test Mode** button is provided on `/donate` to verify the order creation, capture, Postgres write, and receipt display workflow.
+### 2. Currency Support
+The foundation's account is registered in Ghana, so Paystack charges **GHS only**.
+Paystack's supported-currency table lists USD for Kenya and Nigeria only, and does
+not list CAD, GBP, or EUR. The donation form still shows those options but disables
+them with an explanation instead of silently converting the donor's gift. Only add
+a currency to `NEXT_PUBLIC_PAYSTACK_CURRENCIES` after Paystack confirms it for the
+account; the server rejects any currency not in that list.
 
-### 3. Moving to Production
-1. Confirm supported currencies in your Canadian PayPal Business account.
-2. In the PayPal Developer portal, create a **Live** REST API app.
-3. Update `PAYPAL_MODE="live"`, `NEXT_PUBLIC_PAYPAL_CLIENT_ID`, and `PAYPAL_CLIENT_SECRET` in your secure production hosting environment variables.
+### 3. Configure the Webhook
+In **Settings &rarr; API Keys & Webhooks**, set the webhook URL to:
+```
+https://your-domain.com/api/paystack/webhook
+```
+The server validates the `x-paystack-signature` HMAC-SHA512 header against the raw
+request body before trusting an event.
+
+### 4. Testing Checkout
+- Default test amounts are GH₵10, 25, 50, 100, 250 or a custom amount.
+- With test keys, Paystack shows its test checkout. Use Paystack's test cards or
+  test mobile-money numbers to complete a payment.
+- A donation is only marked `COMPLETED` after the server verifies the transaction
+  with Paystack and the amount and currency match. Closing the popup records
+  nothing.
+
+### 5. Moving to Production
+1. Complete Paystack account activation and confirm GHS is enabled.
+2. Replace the test keys with the **Live Public Key** and **Live Secret Key** in
+   your secure production hosting environment.
+3. Keep the live webhook URL configured and re-test a small real donation.
 
 ---
 
@@ -235,6 +256,6 @@ Before going live:
 - [ ] Add `NEON_AUTH_COOKIE_SECRET`, `ADMIN_EMAILS`, and `NEON_STORAGE_BUCKET` to the production environment.
 - [ ] Run `npm run db:setup` against the production database.
 - [ ] Create and verify the authorized administrator account at `/admin/login`.
-- [ ] Verify PayPal sandbox checkout end-to-end.
-- [ ] Switch `PAYPAL_MODE="live"` and add live PayPal credentials.
+- [ ] Verify Paystack test-mode checkout end-to-end, including the webhook.
+- [ ] Switch to live Paystack keys and re-test a small real donation.
 - [ ] Replace SVG placeholder graphics with high-resolution foundation photographs.

@@ -27,7 +27,7 @@ export default function GetInvolvedPage() {
       title: "1. Donate Money",
       icon: Heart,
       description:
-        "Support our charitable operations directly through online PayPal giving. Donations fund learning materials, hospital bill relief, and orphanage supplies.",
+        "Support our charitable operations directly through online Paystack giving. Donations fund learning materials, hospital bill relief, and orphanage supplies.",
       actionLabel: "Donate Online",
       actionHref: "/donate",
       highlight: true,

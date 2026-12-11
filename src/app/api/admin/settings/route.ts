@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAdminUser } from "@/lib/api/admin";
 import { getSql, mapSettingsRow } from "@/lib/db";
 import { defaultSiteSettings } from "@/config/site-settings";
-import { ALLOWED_CURRENCIES } from "@/lib/validation/donation";
+import { getOnlineCurrencyCodes } from "@/config/currencies";
 
 export const dynamic = "force-dynamic";
 
@@ -43,7 +43,7 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
   }
 
-  const allowed = new Set<string>(ALLOWED_CURRENCIES);
+  const allowed = new Set<string>(getOnlineCurrencyCodes());
   const requested: string[] = Array.isArray(body.supportedCurrencies)
     ? body.supportedCurrencies.map(String)
     : [];
@@ -51,7 +51,10 @@ export async function PUT(request: NextRequest) {
 
   if (supportedCurrencies.length === 0) {
     return NextResponse.json(
-      { error: "Select at least one supported currency." },
+      {
+        error:
+          "Select at least one currency that Paystack has approved for this account.",
+      },
       { status: 400 }
     );
   }
@@ -59,20 +62,18 @@ export async function PUT(request: NextRequest) {
   const defaultCurrency = supportedCurrencies.includes(String(body.defaultCurrency))
     ? String(body.defaultCurrency)
     : supportedCurrencies[0]!;
-  const paypalMode = body.paypalMode === "live" ? "live" : "sandbox";
   const allowOnlineDonations = Boolean(body.allowOnlineDonations);
   const sql = getSql();
 
   const rows = await sql`
     insert into site_settings (
-      id, paypal_mode, allow_online_donations, supported_currencies,
-      default_currency, updated_at
+      id, allow_online_donations, supported_currencies, default_currency,
+      updated_at
     ) values (
-      'general', ${paypalMode}, ${allowOnlineDonations},
+      'general', ${allowOnlineDonations},
       ${JSON.stringify(supportedCurrencies)}::jsonb, ${defaultCurrency}, now()
     )
     on conflict (id) do update set
-      paypal_mode = excluded.paypal_mode,
       allow_online_donations = excluded.allow_online_donations,
       supported_currencies = excluded.supported_currencies,
       default_currency = excluded.default_currency,

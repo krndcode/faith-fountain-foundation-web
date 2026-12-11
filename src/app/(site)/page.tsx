@@ -360,7 +360,7 @@ export default async function HomePage() {
                     <span className="w-2 h-2 rounded-full bg-brand-growth mt-2 shrink-0" />
                     <div>
                       <p className="text-sm font-semibold text-brand-forest">
-                        Donate Securely via PayPal
+                        Donate Securely via Paystack
                       </p>
                       <p className="text-xs text-brand-charcoal-muted">
                         Support education, orphanage care, hospital bill relief,

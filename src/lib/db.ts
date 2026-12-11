@@ -148,26 +148,43 @@ export function mapDonationRow(row: Row): DonationRecord {
       ? row.status
       : "COMPLETED";
 
+  const paystackReference = row.paystack_reference
+    ? String(row.paystack_reference)
+    : undefined;
+  const provider: DonationRecord["provider"] =
+    paystackReference || row.provider === "paystack" ? "paystack" : "paypal";
+
   return {
     id: String(row.id),
-    paypalOrderId: toStringValue(row.paypal_order_id),
-    paypalCaptureId: toStringValue(row.paypal_capture_id),
+    provider,
+    paypalOrderId: row.paypal_order_id
+      ? String(row.paypal_order_id)
+      : undefined,
+    paypalCaptureId: row.paypal_capture_id
+      ? String(row.paypal_capture_id)
+      : undefined,
+    paystackReference,
+    paystackTransactionId: row.paystack_transaction_id
+      ? String(row.paystack_transaction_id)
+      : undefined,
     amount: Number(row.amount ?? 0),
-    currency: toStringValue(row.currency, "CAD"),
+    currency: toStringValue(row.currency, "GHS"),
     status,
     donorEmail: row.donor_email ? String(row.donor_email) : undefined,
     donorName: row.donor_name ? String(row.donor_name) : undefined,
+    donorPhone: row.donor_phone ? String(row.donor_phone) : undefined,
+    donorMessage: row.donor_message ? String(row.donor_message) : undefined,
     createdAt: toIso(row.created_at),
+    paidAt: toIso(row.paid_at) || undefined,
   };
 }
 
 export function mapSettingsRow(row: Row): SiteSettings {
   return {
     id: row.id ? String(row.id) : "general",
-    paypalMode: row.paypal_mode === "live" ? "live" : "sandbox",
     allowOnlineDonations: Boolean(row.allow_online_donations),
     supportedCurrencies: toStringArray(row.supported_currencies),
-    defaultCurrency: toStringValue(row.default_currency, "CAD"),
+    defaultCurrency: toStringValue(row.default_currency, "GHS"),
     updatedAt: toIso(row.updated_at) || undefined,
   };
 }

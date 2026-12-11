@@ -57,8 +57,10 @@ export default function AdminDonationsPage() {
     return donations.filter(
       (donation) =>
         !term ||
-        donation.paypalOrderId.toLowerCase().includes(term) ||
-        donation.paypalCaptureId.toLowerCase().includes(term) ||
+        (donation.paystackReference || "").toLowerCase().includes(term) ||
+        (donation.paystackTransactionId || "").toLowerCase().includes(term) ||
+        (donation.paypalOrderId || "").toLowerCase().includes(term) ||
+        (donation.paypalCaptureId || "").toLowerCase().includes(term) ||
         (donation.donorEmail || "").toLowerCase().includes(term) ||
         (donation.donorName || "").toLowerCase().includes(term)
     );
@@ -93,10 +95,13 @@ export default function AdminDonationsPage() {
       "Amount",
       "Currency",
       "Status",
-      "PayPal Order ID",
-      "PayPal Capture ID",
+      "Processor",
+      "Payment Reference",
+      "Paystack Transaction ID",
       "Donor Name",
       "Donor Email",
+      "Donor Phone",
+      "Message",
     ];
 
     const rows = filtered.map((donation) => [
@@ -104,10 +109,13 @@ export default function AdminDonationsPage() {
       donation.amount.toFixed(2),
       donation.currency,
       donation.status,
-      donation.paypalOrderId,
-      donation.paypalCaptureId,
+      donation.provider === "paystack" ? "Paystack" : "PayPal (legacy)",
+      donation.paystackReference || donation.paypalCaptureId || "",
+      donation.paystackTransactionId || "",
       donation.donorName || "",
       donation.donorEmail || "",
+      donation.donorPhone || "",
+      donation.donorMessage || "",
     ]);
 
     const escape = (value: string) => `"${value.replace(/"/g, '""')}"`;
@@ -134,17 +142,17 @@ export default function AdminDonationsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="font-serif text-2xl sm:text-3xl font-bold text-brand-forest">
-            PayPal Donation Records
+            Paystack Donation Records
           </h1>
           <p className="text-xs text-brand-charcoal-muted mt-1">
-            Verified server-side captures from online donations.
+            Verified server-side transactions from online donations.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <span className="px-3 py-1.5 rounded-lg bg-emerald-100 text-emerald-800 text-xs font-semibold flex items-center gap-1.5">
             <ShieldCheck className="w-4 h-4 text-emerald-600" />
-            Verified Captures Only
+            Verified Payments Only
           </span>
           <button
             type="button"
@@ -190,7 +198,7 @@ export default function AdminDonationsPage() {
             {donations.length}
           </p>
           <p className="text-[11px] text-brand-charcoal-muted mt-1">
-            Captured through PayPal Checkout
+            Captured through Paystack Checkout
           </p>
         </div>
       </div>
@@ -204,7 +212,7 @@ export default function AdminDonationsPage() {
           type="text"
           value={searchTerm}
           onChange={(event) => setSearchTerm(event.target.value)}
-          placeholder="Search by order ID, capture ID, donor name, or email..."
+          placeholder="Search by reference, transaction ID, donor name, or email..."
           className="w-full pl-9 pr-4 py-2 rounded-lg border border-brand-border text-sm text-brand-charcoal focus:outline-none focus:ring-2 focus:ring-brand-growth bg-white"
         />
       </div>
@@ -226,8 +234,8 @@ export default function AdminDonationsPage() {
             No donations recorded yet
           </h2>
           <p className="text-sm text-brand-charcoal-muted max-w-md mx-auto">
-            Completed PayPal donations are recorded automatically by the secure
-            server-side capture endpoint.
+            Completed Paystack donations are recorded automatically by the
+            secure server-side verification endpoint and webhook.
           </p>
         </div>
       ) : filtered.length === 0 ? (
@@ -244,7 +252,7 @@ export default function AdminDonationsPage() {
                 <tr>
                   <th className="py-3.5 px-4 sm:px-6">Amount &amp; Currency</th>
                   <th className="py-3.5 px-4">Status</th>
-                  <th className="py-3.5 px-4">PayPal Capture ID</th>
+                  <th className="py-3.5 px-4">Payment Reference</th>
                   <th className="py-3.5 px-4">Donor (Optional)</th>
                   <th className="py-3.5 px-4 sm:px-6">Date Recorded</th>
                 </tr>
@@ -281,7 +289,9 @@ export default function AdminDonationsPage() {
                       </span>
                     </td>
                     <td className="py-4 px-4 whitespace-nowrap font-mono text-xs text-brand-charcoal">
-                      {donation.paypalCaptureId || "—"}
+                      {donation.paystackReference ||
+                        donation.paypalCaptureId ||
+                        "—"}
                     </td>
                     <td className="py-4 px-4 whitespace-nowrap text-xs text-brand-charcoal-muted">
                       {donation.donorName ||

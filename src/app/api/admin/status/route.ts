@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAdminUser } from "@/lib/api/admin";
-import { getPayPalMode, isPayPalConfigured } from "@/lib/paypal/server";
+import { getPaystackMode, isPaystackConfigured } from "@/lib/paystack/server";
 
 export const dynamic = "force-dynamic";
 
@@ -19,8 +19,8 @@ export async function GET() {
   }
 
   return NextResponse.json({
-    paypalMode: getPayPalMode(),
-    paypalConfigured: isPayPalConfigured(),
+    paystackMode: getPaystackMode(),
+    paystackConfigured: isPaystackConfigured(),
     databaseConfigured: Boolean(process.env.DATABASE_URL),
     neonAuthConfigured: Boolean(
       process.env.NEON_AUTH_BASE_URL && process.env.NEON_AUTH_COOKIE_SECRET
@@ -31,6 +31,6 @@ export async function GET() {
         process.env.AWS_SECRET_ACCESS_KEY
     ),
     environment: process.env.NODE_ENV || "development",
-    siteUrl: process.env.NEXT_PUBLIC_SITE_URL || "",
+    siteUrl: process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
   });
 }
