@@ -18,22 +18,22 @@ export interface SiteImageAsset {
 }
 
 export const siteImages = {
-  // Official Foundation Logo
+  // Official Foundation Logo (trimmed to remove the transparent-white canvas)
   logo: {
-    src: "/images/faith-fountain-logo.jpg",
+    src: "/images/faith-fountain-logo-mark.jpg",
     alt: "Faith Fountain Foundation Official Crest Logo",
     description: "Official circular foundation logo with cross, fountain, and Christian motif",
     isCustomAssetAvailable: true,
-    width: 1440,
-    height: 1440,
+    width: 989,
+    height: 982,
   },
   logoWhite: {
-    src: "/images/faith-fountain-logo.jpg",
+    src: "/images/faith-fountain-logo-mark.jpg",
     alt: "Faith Fountain Foundation Official Crest Logo",
     description: "Official foundation logo badge",
     isCustomAssetAvailable: true,
-    width: 1440,
-    height: 1440,
+    width: 989,
+    height: 982,
   },
 
   // Homepage Hero

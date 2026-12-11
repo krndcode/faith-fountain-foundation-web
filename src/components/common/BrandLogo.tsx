@@ -2,12 +2,20 @@ import React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { siteImages } from "@/config/site-images";
 
 interface BrandLogoProps {
   variant?: "header" | "footer" | "admin" | "icon-only";
   className?: string;
   href?: string;
 }
+
+const sizeClasses: Record<NonNullable<BrandLogoProps["variant"]>, string> = {
+  header: "w-14 h-14 sm:w-16 sm:h-16",
+  footer: "w-16 h-16",
+  admin: "w-14 h-14",
+  "icon-only": "w-10 h-10",
+};
 
 export function BrandLogo({
   variant = "header",
@@ -17,46 +25,25 @@ export function BrandLogo({
   const isDark = variant === "footer" || variant === "admin";
 
   const content = (
-    <div className={cn("inline-flex items-center gap-3 group", className)}>
-      {/* Official Circular Logo Emblem */}
+    <div className={cn("inline-flex items-center group", className)}>
       <div
         className={cn(
           "relative shrink-0 rounded-full overflow-hidden transition-transform duration-200 group-hover:scale-105",
+          sizeClasses[variant],
           isDark
-            ? "w-11 h-11 bg-white p-0.5 ring-2 ring-emerald-400/30 shadow-md"
-            : "w-11 h-11 bg-white border border-brand-border shadow-soft"
+            ? "bg-white p-0.5 ring-2 ring-emerald-400/30 shadow-md"
+            : "bg-white border border-brand-border shadow-soft"
         )}
       >
         <Image
-          src="/images/faith-fountain-logo.jpg"
-          alt="Faith Fountain Foundation Logo"
+          src={siteImages.logo.src}
+          alt={siteImages.logo.alt}
           fill
-          priority
-          sizes="48px"
-          className="object-cover rounded-full"
+          priority={variant === "header"}
+          sizes="(max-width: 640px) 56px, 64px"
+          className="object-contain rounded-full"
         />
       </div>
-
-      {variant !== "icon-only" && (
-        <div className="flex flex-col text-left leading-none">
-          <span
-            className={cn(
-              "font-serif font-bold text-base sm:text-lg tracking-tight",
-              isDark ? "text-white" : "text-brand-forest"
-            )}
-          >
-            FAITH FOUNTAIN
-          </span>
-          <span
-            className={cn(
-              "font-sans font-semibold text-[10px] sm:text-[11px] tracking-[0.2em] uppercase mt-0.5",
-              isDark ? "text-emerald-300" : "text-brand-growth"
-            )}
-          >
-            FOUNDATION
-          </span>
-        </div>
-      )}
     </div>
   );
 
@@ -64,6 +51,7 @@ export function BrandLogo({
     return (
       <Link
         href={href}
+        aria-label="Faith Fountain Foundation home"
         className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-growth rounded-md inline-block"
       >
         {content}

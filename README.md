@@ -160,6 +160,13 @@ stories, programs, settings, and administrator allowlist entry.
 3. Enter the 6-digit code emailed to that address to verify the account.
 4. Sign in. Only allowlisted emails can open the dashboard.
 
+> **Local vs. deployed access:** the allowlist is read from the environment at
+> runtime, so `.env.local` must list every administrator you expect to sign in
+> locally. If an account works on the deployed site but gets
+> "Administrator Access Required" on `localhost`, compare the local
+> `ADMIN_EMAILS` / `SUPER_ADMIN_EMAIL` values with the hosting environment and
+> restart `npm run dev` after changing them.
+
 ### 5. Object Storage
 Story images are uploaded from the admin story editor through
 `POST /api/admin/upload`, which writes to the Neon bucket with the AWS SDK and

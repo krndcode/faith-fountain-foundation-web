@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { storyFormSchema, StoryFormData } from "@/lib/validation/story";
 import { slugify } from "@/lib/utils";
+import { isSupportedStoryImage } from "@/lib/images";
 import { createStory, updateStory, uploadStoryImage } from "@/lib/admin-data";
 import type { Story } from "@/types";
 import {
@@ -57,6 +58,9 @@ export function StoryForm({ story, storyId }: StoryFormProps) {
 
   const titleField = register("title");
   const featuredImage = watch("featuredImage");
+  const previewImage = isSupportedStoryImage(featuredImage)
+    ? featuredImage.trim()
+    : "";
 
   const handleTitleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     titleField.onChange(event);
@@ -269,15 +273,19 @@ export function StoryForm({ story, storyId }: StoryFormProps) {
                 <div
                   className="relative w-full sm:w-56 h-32 rounded-xl border border-brand-border bg-brand-ivory bg-cover bg-center overflow-hidden shrink-0"
                   style={
-                    featuredImage
-                      ? { backgroundImage: `url("${featuredImage}")` }
+                    previewImage
+                      ? { backgroundImage: `url("${previewImage}")` }
                       : undefined
                   }
                 >
-                  {!featuredImage && (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center text-brand-charcoal-muted text-xs gap-1.5">
+                  {!previewImage && (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center text-brand-charcoal-muted text-xs gap-1.5 px-3 text-center">
                       <UploadCloud className="w-6 h-6" />
-                      <span>No image selected</span>
+                      <span>
+                        {featuredImage
+                          ? "Preview unavailable — this link is not an image file"
+                          : "No image selected"}
+                      </span>
                     </div>
                   )}
                 </div>
@@ -334,13 +342,20 @@ export function StoryForm({ story, storyId }: StoryFormProps) {
                       placeholder="https://..."
                       className="w-full px-3 py-2 rounded-lg border border-brand-border text-xs text-brand-charcoal focus:outline-none focus:ring-2 focus:ring-brand-growth bg-white"
                     />
+                    {errors.featuredImage && (
+                      <p className="mt-1 text-xs text-red-600 font-medium">
+                        {errors.featuredImage.message}
+                      </p>
+                    )}
                   </div>
 
                   {imageError && (
                     <p className="text-xs text-red-600 font-medium">{imageError}</p>
                   )}
                   <p className="text-[11px] text-brand-charcoal-muted">
-                    Images are stored in Neon Object Storage. Maximum size 5 MB.
+                    Upload a JPG, PNG, WebP, GIF, or AVIF file (maximum 5 MB), or
+                    paste a direct image file URL from your Neon Storage bucket.
+                    Web page links are not supported.
                   </p>
                 </div>
               </div>

@@ -24,6 +24,10 @@ export function formatDate(dateString: string | Date): string {
       year: "numeric",
       month: "long",
       day: "numeric",
+      // Story timestamps are stored in UTC. Formatting in UTC keeps the date
+      // identical on the server and in every visitor's browser, which avoids
+      // React hydration mismatches in client-rendered cards.
+      timeZone: "UTC",
     }).format(date);
   } catch {
     return String(dateString);

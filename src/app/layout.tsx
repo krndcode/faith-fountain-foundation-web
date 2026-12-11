@@ -73,8 +73,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${lora.variable} ${lato.variable}`}>
-      <body className="min-h-screen flex flex-col font-sans bg-white text-brand-charcoal antialiased selection:bg-brand-growth selection:text-white">
+    <html
+      lang="en"
+      className={`${lora.variable} ${lato.variable}`}
+      suppressHydrationWarning
+    >
+      <body
+        className="min-h-screen flex flex-col font-sans bg-white text-brand-charcoal antialiased selection:bg-brand-growth selection:text-white"
+        suppressHydrationWarning
+      >
         {children}
       </body>
     </html>

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Metadata } from "next";
 import { getStoryBySlug, getPublishedStories } from "@/lib/content";
 import { formatDate } from "@/lib/utils";
-import { siteImages } from "@/config/site-images";
+import { getStoryImageSrc } from "@/lib/images";
 import { PageHero } from "@/components/common/PageHero";
 import { CallToAction } from "@/components/common/CallToAction";
 import { Calendar, User, Tag, ArrowLeft, Share2 } from "lucide-react";
@@ -47,7 +47,7 @@ export default async function StoryDetailPage({ params }: Props) {
     notFound();
   }
 
-  const imageSrc = story.featuredImage || siteImages.newsPlaceholder.src;
+  const imageSrc = getStoryImageSrc(story.featuredImage);
 
   return (
     <div>

@@ -2,10 +2,9 @@ import React from "react";
 import { Metadata } from "next";
 import { getPublishedStories } from "@/lib/content";
 import { PageHero } from "@/components/common/PageHero";
-import { StoryCard } from "@/components/news/StoryCard";
+import { NewsBlog } from "@/components/news/NewsBlog";
 import { EmptyState } from "@/components/common/States";
 import { CallToAction } from "@/components/common/CallToAction";
-import { StaggerContainer, StaggerItem } from "@/components/motion/MotionWrapper";
 
 export const metadata: Metadata = {
   title: "News and Stories | Field Reports & Updates",
@@ -13,7 +12,9 @@ export const metadata: Metadata = {
     "Read the latest field reports, donation updates, and community stories from Faith Fountain Foundation in Canada and Ghana.",
 };
 
-export const revalidate = 60; // revalidate every minute
+// Always read the latest published stories so new admin posts appear
+// immediately instead of waiting for a cached page to expire.
+export const dynamic = "force-dynamic";
 
 export default async function NewsPage() {
   const stories = await getPublishedStories();
@@ -27,8 +28,8 @@ export default async function NewsPage() {
         breadcrumb={[{ label: "News & Stories" }]}
       />
 
-      <section className="py-20 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="bg-brand-ivory/50 py-16 sm:py-20">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           {stories.length === 0 ? (
             <EmptyState
               title="No Stories Published Yet"
@@ -37,13 +38,7 @@ export default async function NewsPage() {
               actionLabel="Return to Homepage"
             />
           ) : (
-            <StaggerContainer className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {stories.map((story) => (
-                <StaggerItem key={story.id}>
-                  <StoryCard story={story} />
-                </StaggerItem>
-              ))}
-            </StaggerContainer>
+            <NewsBlog stories={stories} />
           )}
         </div>
       </section>

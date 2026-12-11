@@ -3,7 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Story } from "@/types";
 import { formatDate } from "@/lib/utils";
-import { siteImages } from "@/config/site-images";
+import { getStoryImageSrc } from "@/lib/images";
 import { Calendar, ArrowRight } from "lucide-react";
 import { MotionCard } from "@/components/motion/MotionWrapper";
 
@@ -12,7 +12,7 @@ interface StoryCardProps {
 }
 
 export function StoryCard({ story }: StoryCardProps) {
-  const imageSrc = story.featuredImage || siteImages.newsPlaceholder.src;
+  const imageSrc = getStoryImageSrc(story.featuredImage);
 
   return (
     <MotionCard className="h-full">

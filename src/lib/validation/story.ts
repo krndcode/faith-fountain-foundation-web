@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isSupportedStoryImage } from "@/lib/images";
 
 export const storyFormSchema = z.object({
   title: z
@@ -24,7 +25,14 @@ export const storyFormSchema = z.object({
     .string()
     .min(2, "Author is required"),
   published: z.boolean().default(false),
-  featuredImage: z.string().optional().or(z.literal("")),
+  featuredImage: z
+    .string()
+    .max(2048, "Image URL is too long")
+    .refine(
+      (value) => value.trim() === "" || isSupportedStoryImage(value),
+      "Enter a direct image file from your Neon Storage bucket (ending in .jpg, .jpeg, .png, .webp, .gif, or .avif) or upload a file. Web page links and other websites are not supported."
+    )
+    .optional(),
 });
 
 export type StoryFormData = z.infer<typeof storyFormSchema>;
