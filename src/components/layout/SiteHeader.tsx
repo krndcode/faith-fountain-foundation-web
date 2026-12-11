@@ -1,17 +1,12 @@
-"use client";
-
 import React from "react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { siteConfig } from "@/config/site";
 import { PrimaryButton } from "../common/PrimaryButton";
 import { MobileNavigation } from "./MobileNavigation";
 import { BrandLogo } from "../common/BrandLogo";
 import { Heart, Mail, Phone, MapPin } from "lucide-react";
+import { ActiveNavLink } from "./ActiveNavLink";
 
 export function SiteHeader() {
-  const pathname = usePathname();
-
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-brand-border shadow-sm">
       {/* Top Banner with locations and quick contacts */}
@@ -60,24 +55,9 @@ export function SiteHeader() {
             aria-label="Main Navigation"
             className="hidden lg:flex items-center space-x-1 xl:space-x-2"
           >
-            {siteConfig.navigation.map((item) => {
-              const isActive =
-                pathname === item.href ||
-                (item.href !== "/" && pathname.startsWith(item.href));
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`px-3 py-2 rounded-md text-sm font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-growth ${
-                    isActive
-                      ? "text-brand-growth font-semibold bg-brand-growth-soft"
-                      : "text-brand-forest hover:text-brand-growth hover:bg-brand-ivory"
-                  }`}
-                >
-                  {item.title}
-                </Link>
-              );
-            })}
+            {siteConfig.navigation.map((item) => (
+              <ActiveNavLink key={item.href} href={item.href} title={item.title} />
+            ))}
           </nav>
 
           {/* Desktop Action & Mobile Menu */}
