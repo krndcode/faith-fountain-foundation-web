@@ -36,7 +36,11 @@ import {
 export const revalidate = 60; // revalidate every minute
 
 export const metadata: Metadata = {
-  title: "Faith Fountain Foundation | Faith in Action. Hope for Every Life.",
+  // `absolute` prevents the root layout template from appending the site name
+  // a second time to an already-branded homepage title.
+  title: {
+    absolute: "Faith Fountain Foundation | Faith in Action. Hope for Every Life.",
+  },
   description:
     "Faith Fountain Foundation is a Christian nonprofit established in 2022 with head office in Canada and branches in Ghana, supporting education, orphanage care, hospital bill relief, and Gospel outreach.",
   alternates: { canonical: "/" },

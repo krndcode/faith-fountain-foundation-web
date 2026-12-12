@@ -140,7 +140,7 @@ export function SiteFooter() {
                     <a
                       key={phone.number}
                       href={`tel:${phone.tel}`}
-                      className="block hover:text-emerald-300 transition-colors text-xs"
+                      className="flex min-h-6 items-center hover:text-emerald-300 transition-colors text-xs"
                     >
                       {phone.number}
                     </a>
@@ -149,7 +149,7 @@ export function SiteFooter() {
                     href={siteConfig.contact.whatsappUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="block hover:text-emerald-300 transition-colors text-xs text-emerald-300 font-medium mt-1"
+                    className="flex min-h-6 items-center hover:text-emerald-300 transition-colors text-xs text-emerald-300 font-medium mt-1"
                   >
                     WhatsApp: {siteConfig.contact.whatsappNumber}
                   </a>

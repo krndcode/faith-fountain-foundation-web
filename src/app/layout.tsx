@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Lora, Lato } from "next/font/google";
 import "./globals.css";
 import { siteConfig } from "@/config/site";
+import { getSiteUrl } from "@/lib/site-url";
 
 const lora = Lora({
   subsets: ["latin"],
@@ -19,9 +20,7 @@ const lato = Lato({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL || "https://faithfountainfoundation.org"
-  ),
+  metadataBase: new URL(getSiteUrl()),
   title: {
     default: `${siteConfig.name} | ${siteConfig.motto}`,
     template: `%s | ${siteConfig.name}`,
@@ -89,7 +88,7 @@ export default function RootLayout({
             "@context": "https://schema.org",
             "@type": "NGO",
             name: siteConfig.name,
-            url: "https://faithfountainfoundation.org",
+            url: getSiteUrl(),
             email: siteConfig.contact.email,
             description: siteConfig.description,
             foundingDate: String(siteConfig.establishedYear),

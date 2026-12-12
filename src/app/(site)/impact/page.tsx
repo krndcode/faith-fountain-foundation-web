@@ -135,7 +135,7 @@ export default function ImpactPage() {
                   href="/programs/education-support"
                   className="text-xs font-bold text-brand-growth hover:underline inline-flex items-center gap-1"
                 >
-                  Learn More &rarr;
+                  Explore Our Education Support Programme &rarr;
                 </Link>
               </MotionCard>
             </StaggerItem>
@@ -160,7 +160,7 @@ export default function ImpactPage() {
                   href="/programs/children-in-care"
                   className="text-xs font-bold text-brand-growth hover:underline inline-flex items-center gap-1"
                 >
-                  Learn More &rarr;
+                  Learn About Our Children in Care Programme &rarr;
                 </Link>
               </MotionCard>
             </StaggerItem>
@@ -185,7 +185,7 @@ export default function ImpactPage() {
                   href="/programs/community-support"
                   className="text-xs font-bold text-brand-growth hover:underline inline-flex items-center gap-1"
                 >
-                  Learn More &rarr;
+                  Discover Our Community Support Programme &rarr;
                 </Link>
               </MotionCard>
             </StaggerItem>
@@ -210,7 +210,7 @@ export default function ImpactPage() {
                   href="/programs/hospital-assistance"
                   className="text-xs font-bold text-brand-growth hover:underline inline-flex items-center gap-1"
                 >
-                  Learn More &rarr;
+                  Explore Our Hospital Assistance Programme &rarr;
                 </Link>
               </MotionCard>
             </StaggerItem>

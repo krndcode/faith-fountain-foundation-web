@@ -10,9 +10,23 @@ interface ProgramCardProps {
   program: Program;
 }
 
+/**
+ * Destination-specific link text so every program card has a meaningful
+ * accessible name instead of a generic "Learn More" (Lighthouse SEO).
+ */
+const PROGRAM_LINK_LABELS: Record<string, string> = {
+  "education-support": "Explore Our Education Support Programme",
+  "community-support": "Discover Our Community Support Programme",
+  "children-in-care": "Learn About Our Children in Care Programme",
+  "hospital-assistance": "Explore Our Hospital Assistance Programme",
+  "gospel-outreach": "Discover Our Gospel Outreach Programme",
+};
+
 export function ProgramCard({ program }: ProgramCardProps) {
   const imageKey = program.imageKey as SiteImageKey;
   const imageConfig = siteImages[imageKey] || siteImages.educationSupport;
+  const linkLabel =
+    PROGRAM_LINK_LABELS[program.slug] ?? `Learn more about ${program.title}`;
 
   return (
     <MotionCard className="h-full">
@@ -45,8 +59,8 @@ export function ProgramCard({ program }: ProgramCardProps) {
               href={`/programs/${program.slug}`}
               className="inline-flex items-center text-sm font-semibold text-brand-growth hover:text-brand-growth-hover transition-colors group/link"
             >
-              Learn More
-              <ArrowRight className="w-4 h-4 ml-1.5 transition-transform group-hover/link:translate-x-1" />
+              {linkLabel}
+              <ArrowRight className="w-4 h-4 ml-1.5 shrink-0 transition-transform group-hover/link:translate-x-1" />
             </Link>
           </div>
         </div>

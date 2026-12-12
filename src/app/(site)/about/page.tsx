@@ -181,7 +181,7 @@ export default function AboutPage() {
                   <div className="w-8 h-8 rounded-full bg-brand-forest text-white flex items-center justify-center text-xs font-bold">
                     0{i + 1}
                   </div>
-                  <h3 className="font-serif text-lg font-bold text-brand-forest">
+                  <h3 className="font-serif text-base xl:text-lg font-bold text-brand-forest">
                     {v.title}
                   </h3>
                   <p className="text-xs text-brand-charcoal-muted leading-relaxed">

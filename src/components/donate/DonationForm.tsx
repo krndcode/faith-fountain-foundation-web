@@ -466,7 +466,7 @@ export function DonationForm({
             <label className="block text-sm font-bold text-brand-forest uppercase tracking-wider mb-3">
               2. Select Donation Amount
             </label>
-            <div className="grid grid-cols-3 sm:grid-cols-5 gap-3 mb-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3 mb-4">
               {siteConfig.defaultDonationAmounts.map((amt) => {
                 const isSelected = !isCustom && selectedAmount === amt;
                 return (
@@ -474,7 +474,7 @@ export function DonationForm({
                     key={amt}
                     type="button"
                     onClick={() => handleAmountSelect(amt)}
-                    className={`py-3 px-2 rounded-xl border text-base font-bold transition-all ${
+                    className={`min-w-0 py-3 px-2 rounded-xl border text-sm sm:text-base font-bold tabular-nums whitespace-nowrap transition-all ${
                       isSelected
                         ? "bg-brand-growth text-white border-brand-growth shadow-md scale-[1.02]"
                         : "bg-white text-brand-forest border-brand-border hover:bg-brand-ivory"
@@ -627,7 +627,7 @@ export function DonationForm({
             <button
               type="button"
               onClick={handleProceedToPayment}
-              className="w-full py-3.5 px-6 rounded-xl bg-brand-growth hover:bg-brand-growth-hover text-white font-bold text-base shadow-soft hover:shadow transition-all duration-200 flex items-center justify-center gap-2"
+              className="w-full py-3.5 px-4 sm:px-6 rounded-xl bg-brand-growth hover:bg-brand-growth-hover text-white font-bold text-sm sm:text-base text-center shadow-soft hover:shadow transition-all duration-200 flex items-center justify-center gap-2"
             >
               <Heart className="w-5 h-5 fill-current" />
               Proceed with {formatCurrency(effectiveAmount, selectedCurrency)}
@@ -635,12 +635,12 @@ export function DonationForm({
             </button>
           ) : (
             <div className="space-y-4 pt-2 border-t border-brand-border">
-              <div className="flex items-center justify-between">
-                <div>
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
                   <p className="text-xs text-brand-charcoal-muted">
                     Donation Amount:
                   </p>
-                  <p className="text-2xl font-serif font-bold text-brand-forest">
+                  <p className="text-xl sm:text-2xl font-serif font-bold text-brand-forest break-words">
                     {formatCurrency(effectiveAmount, selectedCurrency)}
                   </p>
                 </div>
